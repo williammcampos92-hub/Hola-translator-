@@ -1,0 +1,6 @@
+{
+  "name": "Elara",
+  "description": "Holographic AI translator and English pronunciation coach with reactive facial expressions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

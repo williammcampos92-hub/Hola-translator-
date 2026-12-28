@@ -1,0 +1,499 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.FlightTakeoff
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Work
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.example.R
+import com.example.data.LessonCatalog
+import com.example.data.LessonProgressEntity
+import com.example.model.LessonItem
+import com.example.model.WeakSoundSummary
+import com.example.ui.components.GlassCard
+import com.example.ui.theme.ChamberNavy
+import com.example.ui.theme.EmotionGentleCoral
+import com.example.ui.theme.GlassBorder
+import com.example.ui.theme.GlassBorderSubtle
+import com.example.ui.theme.GlassSurface
+import com.example.ui.theme.GlassSurfaceElevated
+import com.example.ui.theme.HoloCyan
+import com.example.ui.theme.StatusStrong
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.VoidBlack
+
+@Composable
+fun LessonsScreen(
+    aiName: String,
+    accentColor: Color,
+    customLessons: List<LessonItem>,
+    progressMap: Map<String, LessonProgressEntity>,
+    weakSounds: List<WeakSoundSummary>,
+    isGeneratingLesson: Boolean,
+    statusBanner: String?,
+    onOpenLesson: (LessonItem) -> Unit,
+    onCreateCustomLesson: (String) -> Unit,
+    onPracticeWeakSound: (WeakSoundSummary) -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    var showCreateDialog by remember { mutableStateOf(false) }
+    var customTopic by remember { mutableStateOf("") }
+    val previewPainter = if (LocalInspectionMode.current) {
+        painterResource(R.drawable.img_elara_portrait)
+    } else {
+        null
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .widthIn(max = 720.dp)
+            .padding(horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Header
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text(
+                    text = "English Classes",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = TextPrimary
+                )
+                Text(
+                    text = "Guided pronunciation with $aiName",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = accentColor
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = { showCreateDialog = true },
+                    modifier = Modifier.testTag("create_custom_lesson_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = "Create custom AI lesson",
+                        tint = accentColor
+                    )
+                }
+                IconButton(onClick = onOpenSettings) {
+                    Icon(
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = "Settings",
+                        tint = TextSecondary
+                    )
+                }
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Hero Custom AI Lesson Generator Card
+            item(key = "hero_custom_lesson") {
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    borderColor = accentColor.copy(alpha = 0.5f),
+                    containerColor = GlassSurfaceElevated,
+                    cornerRadius = 22
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        AsyncImage(
+                            model = R.drawable.img_elara_portrait,
+                            contentDescription = "$aiName coach portrait",
+                            placeholder = previewPainter,
+                            error = previewPainter,
+                            modifier = Modifier
+                                .size(60.dp)
+                                .clip(CircleShape)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Build a Custom Roleplay",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "Job interview, hotel check-in, ordering coffee — $aiName crafts 4 drills instantly.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Button(
+                                onClick = { showCreateDialog = true },
+                                enabled = !isGeneratingLesson,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = accentColor,
+                                    contentColor = VoidBlack
+                                ),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.testTag("launch_custom_lesson_button")
+                            ) {
+                                if (isGeneratingLesson) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                        color = VoidBlack
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Crafting...", style = MaterialTheme.typography.labelLarge)
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Filled.AutoAwesome,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Create AI Lesson", style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!statusBanner.isNullOrBlank()) {
+                item(key = "status_banner") {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = EmotionGentleCoral.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, EmotionGentleCoral.copy(alpha = 0.5f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = statusBanner,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextPrimary,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+            }
+
+            // Adaptive Weak-Sound Spotlight
+            if (weakSounds.isNotEmpty()) {
+                val topWeak = weakSounds.first()
+                item(key = "weak_sound_banner") {
+                    GlassCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPracticeWeakSound(topWeak) },
+                        borderColor = EmotionGentleCoral.copy(alpha = 0.5f),
+                        cornerRadius = 18
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(EmotionGentleCoral.copy(alpha = 0.2f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.GraphicEq,
+                                    contentDescription = null,
+                                    tint = EmotionGentleCoral
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "FOCUS SOUND: ${topWeak.soundLabel.uppercase()}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = EmotionGentleCoral
+                                )
+                                Text(
+                                    text = "Try drilling \"${topWeak.exampleWord}\" again",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = TextPrimary
+                                )
+                                Text(
+                                    text = topWeak.lastTip,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary,
+                                    maxLines = 2
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Custom generated lessons
+            if (customLessons.isNotEmpty()) {
+                item(key = "custom_header") {
+                    Text(
+                        text = "Your Custom Lessons",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = accentColor,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+                items(customLessons, key = { it.id }) { lesson ->
+                    LessonCard(
+                        lesson = lesson,
+                        progress = progressMap[lesson.id],
+                        accentColor = accentColor,
+                        onClick = { onOpenLesson(lesson) }
+                    )
+                }
+            }
+
+            // Curated tracks
+            LessonCatalog.tracks.forEach { track ->
+                val trackColor = Color(track.accentHex)
+                val trackIcon = when (track.iconKey) {
+                    "wave" -> Icons.Filled.GraphicEq
+                    "work" -> Icons.Filled.Work
+                    "travel" -> Icons.Filled.FlightTakeoff
+                    else -> Icons.AutoMirrored.Filled.Chat
+                }
+                item(key = "track_${track.id}") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = trackIcon,
+                            contentDescription = null,
+                            tint = trackColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column {
+                            Text(
+                                text = track.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = track.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+                }
+                items(track.lessons, key = { it.id }) { lesson ->
+                    LessonCard(
+                        lesson = lesson,
+                        progress = progressMap[lesson.id],
+                        accentColor = trackColor,
+                        onClick = { onOpenLesson(lesson) }
+                    )
+                }
+            }
+        }
+    }
+
+    if (showCreateDialog) {
+        AlertDialog(
+            onDismissRequest = { showCreateDialog = false },
+            containerColor = ChamberNavy,
+            title = {
+                Text(
+                    text = "Create AI English Lesson",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = accentColor
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Enter any situation you want to master and $aiName will generate tailored phrases, syllable stress, and mouth tips.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                    OutlinedTextField(
+                        value = customTopic,
+                        onValueChange = { customTopic = it },
+                        placeholder = { Text("e.g. Ordering coffee politely") },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = accentColor,
+                            unfocusedBorderColor = GlassBorderSubtle,
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary,
+                            cursorColor = accentColor
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("custom_lesson_topic_input")
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val topic = customTopic.trim()
+                        if (topic.isNotEmpty()) {
+                            showCreateDialog = false
+                            customTopic = ""
+                            onCreateCustomLesson(topic)
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accentColor,
+                        contentColor = VoidBlack
+                    ),
+                    modifier = Modifier.testTag("confirm_create_lesson_button")
+                ) {
+                    Text("Generate")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreateDialog = false }) {
+                    Text("Cancel", color = TextSecondary)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun LessonCard(
+    lesson: LessonItem,
+    progress: LessonProgressEntity?,
+    accentColor: Color,
+    onClick: () -> Unit
+) {
+    GlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .testTag("lesson_card_${lesson.id}"),
+        borderColor = if (progress?.completed == true) StatusStrong.copy(alpha = 0.45f) else GlassBorderSubtle,
+        containerColor = GlassSurface,
+        cornerRadius = 18
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(accentColor.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (progress?.completed == true) Icons.Filled.CheckCircle else Icons.Filled.PlayArrow,
+                    contentDescription = null,
+                    tint = if (progress?.completed == true) StatusStrong else accentColor
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = lesson.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = TextPrimary
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = accentColor.copy(alpha = 0.14f)
+                    ) {
+                        Text(
+                            text = lesson.level,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = accentColor,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = "${lesson.subtitle} • ${lesson.phrases.size} drills",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+                if (progress != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Best Accuracy: ${progress.bestAccuracy}%  •  Fluency: ${progress.bestFluency}%",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (progress.completed) StatusStrong else HoloCyan
+                    )
+                }
+            }
+        }
+    }
+}
