@@ -47,6 +47,7 @@ import com.example.model.TranslationTurn
 import com.example.model.WeakSoundSummary
 import com.example.ui.ProgressSummary
 import com.example.ui.components.GlassCard
+import com.example.ui.i18n.LocalElaraStrings
 import com.example.ui.theme.EmotionGentleCoral
 import com.example.ui.theme.GlassBorderSubtle
 import com.example.ui.theme.GlassSurface
@@ -69,6 +70,7 @@ fun PhrasebookScreen(
     onPracticeWeakSound: (WeakSoundSummary) -> Unit,
     onOpenSettings: () -> Unit
 ) {
+    val strings = LocalElaraStrings.current
     var selectedSection by remember { mutableIntStateOf(0) } // 0 = Saved, 1 = History, 2 = Progress
     var searchQuery by remember { mutableStateOf("") }
 
@@ -88,12 +90,12 @@ fun PhrasebookScreen(
         ) {
             Column {
                 Text(
-                    text = "Library & Progress",
+                    text = strings.libraryTitle,
                     style = MaterialTheme.typography.headlineSmall,
                     color = TextPrimary
                 )
                 Text(
-                    text = "Saved locally on device",
+                    text = strings.librarySubtitle,
                     style = MaterialTheme.typography.labelSmall,
                     color = accentColor
                 )
@@ -113,9 +115,9 @@ fun PhrasebookScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val sections = listOf(
-                Triple(0, "Saved (${savedTurns.size})", Icons.Filled.Bookmark),
-                Triple(1, "History (${historyTurns.size})", Icons.Filled.History),
-                Triple(2, "Progress", Icons.Filled.TrendingUp)
+                Triple(0, strings.savedTab(savedTurns.size), Icons.Filled.Bookmark),
+                Triple(1, strings.historyTab(historyTurns.size), Icons.Filled.History),
+                Triple(2, strings.progressTab, Icons.Filled.TrendingUp)
             )
             sections.forEach { (idx, label, icon) ->
                 FilterChip(
@@ -145,7 +147,7 @@ fun PhrasebookScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Search phrases or languages...", style = MaterialTheme.typography.bodySmall) },
+                placeholder = { Text(strings.searchPlaceholder, style = MaterialTheme.typography.bodySmall) },
                 leadingIcon = { Icon(Icons.Filled.Search, null, tint = TextTertiary, modifier = Modifier.size(18.dp)) },
                 singleLine = true,
                 shape = RoundedCornerShape(18.dp),
@@ -177,19 +179,19 @@ fun PhrasebookScreen(
                         ) {
                             StatTile(
                                 value = "${progress.averageAccuracy}%",
-                                label = "Avg Accuracy",
+                                label = strings.avgAccuracy,
                                 color = StatusStrong,
                                 modifier = Modifier.weight(1f)
                             )
                             StatTile(
                                 value = "${progress.lessonsCompleted}/${progress.totalLessons}",
-                                label = "Lessons Done",
+                                label = strings.lessonsDone,
                                 color = accentColor,
                                 modifier = Modifier.weight(1f)
                             )
                             StatTile(
                                 value = "${progress.totalAttempts}",
-                                label = "Drills Spoken",
+                                label = strings.drillsSpoken,
                                 color = TextPrimary,
                                 modifier = Modifier.weight(1f)
                             )
@@ -198,7 +200,7 @@ fun PhrasebookScreen(
 
                     item(key = "weak_header") {
                         Text(
-                            text = "Weak-Sound Tracker",
+                            text = strings.weakSoundTracker,
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary,
                             modifier = Modifier.padding(top = 6.dp)
@@ -213,7 +215,7 @@ fun PhrasebookScreen(
                                 cornerRadius = 18
                             ) {
                                 Text(
-                                    text = "Complete an English pronunciation drill and any tricky sounds will automatically appear here for focused practice.",
+                                    text = strings.noWeakSounds,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextSecondary,
                                     modifier = Modifier.padding(16.dp)
@@ -236,12 +238,12 @@ fun PhrasebookScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "${weak.soundLabel}  •  ${weak.hitCount}x flagged",
+                                            text = "${weak.soundLabel}  •  ${strings.flaggedSuffix(weak.hitCount)}",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = EmotionGentleCoral
                                         )
                                         Text(
-                                            text = "Example: \"${weak.exampleWord}\"",
+                                            text = "${strings.examplePrefix}: \"${weak.exampleWord}\"",
                                             style = MaterialTheme.typography.titleSmall,
                                             color = TextPrimary
                                         )
@@ -258,7 +260,7 @@ fun PhrasebookScreen(
                                         border = BorderStroke(1.dp, EmotionGentleCoral.copy(alpha = 0.6f))
                                     ) {
                                         Text(
-                                            text = "Drill",
+                                            text = strings.drillBtn,
                                             style = MaterialTheme.typography.labelLarge,
                                             color = EmotionGentleCoral,
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
@@ -288,9 +290,9 @@ fun PhrasebookScreen(
                     ) {
                         Text(
                             text = if (selectedSection == 0) {
-                                "No saved phrases yet. Tap the bookmark icon on any translation card to keep it handy."
+                                strings.emptySaved
                             } else {
-                                "Your translation history will appear automatically here as you converse with Elara."
+                                strings.emptyHistory("Elara")
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary,

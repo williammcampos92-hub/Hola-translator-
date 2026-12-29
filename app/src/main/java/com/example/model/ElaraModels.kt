@@ -129,6 +129,17 @@ enum class AvatarEmotion(
         pulseSpeedMs = 2900
     );
 
+    fun displayLabel(isSpanish: Boolean): String = if (isSpanish) when (this) {
+        SERENE -> "Serena"
+        LISTENING -> "Escuchando"
+        THINKING -> "Pensando"
+        ENCOURAGING -> "Motivadora"
+        HAPPY -> "Feliz"
+        CURIOUS -> "Curiosa"
+        PROUD -> "Orgullosa"
+        CONCERNED -> "Consejo Suave"
+    } else displayLabel
+
     companion object {
         fun fromAiLabel(raw: String?): AvatarEmotion {
             return when (raw?.trim()?.uppercase(Locale.ROOT)) {
@@ -173,7 +184,13 @@ fun findLanguage(code: String): SupportedLanguage =
 enum class VoiceAccent(val label: String, val locale: Locale) {
     US("American (US)", Locale.US),
     UK("British (UK)", Locale.UK),
-    AU("Australian (AU)", Locale("en", "AU"))
+    AU("Australian (AU)", Locale("en", "AU"));
+
+    fun localizedLabel(isSpanish: Boolean): String = if (isSpanish) when (this) {
+        US -> "Estadounidense (US)"
+        UK -> "Británico (UK)"
+        AU -> "Australiano (AU)"
+    } else label
 }
 
 enum class SpeechSpeed(val label: String, val rate: Float) {
@@ -194,6 +211,7 @@ data class TranslationTurn(
     val encouragement: String,
     val emotion: AvatarEmotion,
     val isBookmarked: Boolean = false,
+    val isOfflineInstant: Boolean = false,
     val timestampMs: Long = System.currentTimeMillis()
 )
 
@@ -259,19 +277,38 @@ enum class CoachTone(val label: String, val instruction: String) {
     ENCOURAGING("Encouraging", "warm, supportive, and gently encouraging"),
     DIRECT("Direct & Fast", "concise, crisp, and efficiency-focused with minimal small talk"),
     PLAYFUL("Playful", "witty, upbeat, light-hearted, and motivating"),
-    FORMAL("Formal Tutor", "polished, academic, articulate, and precise")
+    FORMAL("Formal Tutor", "polished, academic, articulate, and precise");
+
+    fun localizedLabel(isSpanish: Boolean): String = if (isSpanish) when (this) {
+        ENCOURAGING -> "Motivadora"
+        DIRECT -> "Directa"
+        PLAYFUL -> "Divertida"
+        FORMAL -> "Formal"
+    } else label
 }
 
 enum class HoloThemePreset(val label: String, val primaryColor: Color) {
     CYAN("Cyan", HoloCyan),
     AURORA("Aurora", EmotionProudEmerald),
     VIOLET("Violet", EmotionThinkingViolet),
-    GOLD("Solar", EmotionHappyGold)
+    GOLD("Solar", EmotionHappyGold);
+
+    fun localizedLabel(isSpanish: Boolean): String = if (isSpanish) when (this) {
+        CYAN -> "Cian"
+        AURORA -> "Aurora"
+        VIOLET -> "Violeta"
+        GOLD -> "Solar"
+    } else label
+}
+
+enum class AppLanguage(val code: String, val label: String) {
+    EN("en", "English"),
+    ES("es", "Español")
 }
 
 data class UserSettings(
-    val sourceLangCode: String = "en",
-    val targetLangCode: String = "es",
+    val sourceLangCode: String = "es",
+    val targetLangCode: String = "en",
     val voiceAccent: VoiceAccent = VoiceAccent.US,
     val speechSpeed: SpeechSpeed = SpeechSpeed.NORMAL,
     val autoSpeak: Boolean = true,
@@ -279,5 +316,7 @@ data class UserSettings(
     val glowIntensity: Float = 0.85f,
     val customAiName: String = "Elara",
     val coachTone: CoachTone = CoachTone.ENCOURAGING,
-    val holoTheme: HoloThemePreset = HoloThemePreset.CYAN
+    val holoTheme: HoloThemePreset = HoloThemePreset.CYAN,
+    val hybridMode: Boolean = true,
+    val appLanguage: AppLanguage = AppLanguage.ES
 )

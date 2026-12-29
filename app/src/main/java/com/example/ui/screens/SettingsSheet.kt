@@ -19,6 +19,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -43,12 +46,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.data.OfflineModelStatus
+import com.example.model.AppLanguage
 import com.example.model.CoachTone
 import com.example.model.HoloThemePreset
 import com.example.model.SpeechSpeed
 import com.example.model.UserSettings
 import com.example.model.VoiceAccent
 import com.example.ui.components.GlassCard
+import com.example.ui.i18n.LocalElaraStrings
 import com.example.ui.theme.ChamberNavy
 import com.example.ui.theme.GlassBorderSubtle
 import com.example.ui.theme.GlassSurface
@@ -60,7 +66,9 @@ import com.example.ui.theme.VoidBlack
 @Composable
 fun SettingsSheet(
     settings: UserSettings,
+    offlineModelStatus: OfflineModelStatus,
     onDismiss: () -> Unit,
+    onSelectAppLanguage: (AppLanguage) -> Unit,
     onAiNameChange: (String) -> Unit,
     onSelectCoachTone: (CoachTone) -> Unit,
     onSelectHoloTheme: (HoloThemePreset) -> Unit,
@@ -68,11 +76,14 @@ fun SettingsSheet(
     onSelectSpeed: (SpeechSpeed) -> Unit,
     onToggleAutoSpeak: () -> Unit,
     onToggleTwoWay: () -> Unit,
+    onToggleHybrid: () -> Unit,
+    onDownloadOfflinePack: () -> Unit,
     onGlowChange: (Float) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var nameDraft by remember(settings.customAiName) { mutableStateOf(settings.customAiName) }
     val accent = settings.holoTheme.primaryColor
+    val strings = LocalElaraStrings.current
 
     ModalBottomSheet(
         onDismissRequest = {
@@ -90,14 +101,40 @@ fun SettingsSheet(
                 .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
             Text(
-                text = "Customize Your AI",
+                text = strings.settingsTitle,
                 style = MaterialTheme.typography.headlineSmall,
                 color = accent
             )
             Spacer(modifier = Modifier.height(14.dp))
 
+            // App Language Switcher (English / Español)
+            Text(strings.appLanguageTitle, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                AppLanguage.entries.forEach { lang ->
+                    FilterChip(
+                        selected = settings.appLanguage == lang,
+                        onClick = { onSelectAppLanguage(lang) },
+                        label = { Text(lang.label, style = MaterialTheme.typography.labelLarge) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = accent.copy(alpha = 0.22f),
+                            selectedLabelColor = accent,
+                            labelColor = TextSecondary
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = settings.appLanguage == lang,
+                            borderColor = GlassBorderSubtle,
+                            selectedBorderColor = accent
+                        ),
+                        modifier = Modifier.testTag("app_lang_${lang.code}")
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+
             // Custom AI Name
-            Text("Assistant Name", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+            Text(strings.assistantNameTitle, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedTextField(
                 value = nameDraft,
@@ -125,7 +162,7 @@ fun SettingsSheet(
 
             // Hologram Color Theme
             Spacer(modifier = Modifier.height(16.dp))
-            Text("Hologram Color Aura", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+            Text(strings.auraColorTitle, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -149,7 +186,7 @@ fun SettingsSheet(
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = preset.label,
+                            text = preset.localizedLabel(strings.isSpanish),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (selected) preset.primaryColor else TextSecondary
                         )
@@ -159,7 +196,7 @@ fun SettingsSheet(
 
             // Coaching Personality Tone
             Spacer(modifier = Modifier.height(16.dp))
-            Text("Coaching Personality", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+            Text(strings.coachToneTitle, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier
@@ -171,7 +208,7 @@ fun SettingsSheet(
                     FilterChip(
                         selected = settings.coachTone == tone,
                         onClick = { onSelectCoachTone(tone) },
-                        label = { Text(tone.label, style = MaterialTheme.typography.labelSmall) },
+                        label = { Text(tone.localizedLabel(strings.isSpanish), style = MaterialTheme.typography.labelSmall) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = accent.copy(alpha = 0.2f),
                             selectedLabelColor = accent,
@@ -188,7 +225,7 @@ fun SettingsSheet(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            Text("English Coaching Accent", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+            Text(strings.englishAccentTitle, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier
@@ -200,7 +237,7 @@ fun SettingsSheet(
                     FilterChip(
                         selected = settings.voiceAccent == item,
                         onClick = { onSelectAccent(item) },
-                        label = { Text(item.label, style = MaterialTheme.typography.labelSmall) },
+                        label = { Text(item.localizedLabel(strings.isSpanish), style = MaterialTheme.typography.labelSmall) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = accent.copy(alpha = 0.2f),
                             selectedLabelColor = accent,
@@ -217,7 +254,7 @@ fun SettingsSheet(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            Text("Speech Speed", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+            Text(strings.speechSpeedTitle, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
             Spacer(modifier = Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SpeechSpeed.entries.forEach { speed ->
@@ -247,8 +284,8 @@ fun SettingsSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Auto-speak translations", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-                    Text("${settings.customAiName} speaks replies aloud with lip-sync", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    Text(strings.autoSpeakTitle, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                    Text(strings.autoSpeakDesc(settings.customAiName), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 }
                 Switch(
                     checked = settings.autoSpeak,
@@ -267,8 +304,8 @@ fun SettingsSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Two-way auto-detect mode", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-                    Text("Automatically translates whichever side speaks", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    Text(strings.twoWayTitle, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                    Text(strings.twoWayDesc, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 }
                 Switch(
                     checked = settings.twoWayAutoDetect,
@@ -280,9 +317,79 @@ fun SettingsSheet(
                 )
             }
 
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(strings.hybridTitle, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                    Text(strings.hybridDesc, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                }
+                Switch(
+                    checked = settings.hybridMode,
+                    onCheckedChange = { onToggleHybrid() },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = VoidBlack,
+                        checkedTrackColor = accent
+                    )
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                borderColor = GlassBorderSubtle,
+                cornerRadius = 14
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = when (offlineModelStatus) {
+                                is OfflineModelStatus.Ready -> strings.offlineReady(offlineModelStatus.pairLabel)
+                                is OfflineModelStatus.Downloading -> strings.offlineDownloading(offlineModelStatus.pairLabel)
+                                is OfflineModelStatus.Unavailable -> offlineModelStatus.reason
+                                OfflineModelStatus.Idle -> strings.offlineNotChecked
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextPrimary
+                        )
+                    }
+                    when (offlineModelStatus) {
+                        is OfflineModelStatus.Downloading -> {
+                            CircularProgressIndicator(
+                                color = accent,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        is OfflineModelStatus.Ready -> Unit
+                        else -> {
+                            Button(
+                                onClick = onDownloadOfflinePack,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = accent,
+                                    contentColor = VoidBlack
+                                ),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text(strings.downloadBtn, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Hologram Glow Intensity (${(settings.glowIntensity * 100).toInt()}%)",
+                text = strings.glowIntensityTitle((settings.glowIntensity * 100).toInt()),
                 style = MaterialTheme.typography.titleSmall,
                 color = TextPrimary
             )
@@ -314,13 +421,13 @@ fun SettingsSheet(
                     )
                     Column {
                         Text(
-                            text = "About Live Phone Call Translation",
+                            text = strings.liveCallTitle,
                             style = MaterialTheme.typography.titleSmall,
                             color = TextPrimary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Android blocks third-party apps from intercepting cellular call audio. For two-party conversations, place your phone on speakerphone or talk side-by-side with Two-Way Live Mode turned on.",
+                            text = strings.liveCallDesc,
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )

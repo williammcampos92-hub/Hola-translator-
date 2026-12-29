@@ -67,6 +67,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.example.data.LessonSpanishOverlay
 import com.example.model.AvatarEmotion
 import com.example.model.PronunciationEvaluation
 import com.example.model.SpeechSpeed
@@ -76,6 +77,7 @@ import com.example.ui.CoachingSessionState
 import com.example.ui.components.EmotionPill
 import com.example.ui.components.GlassCard
 import com.example.ui.components.HolographicAvatar
+import com.example.ui.i18n.LocalElaraStrings
 import com.example.ui.theme.EmotionListeningTeal
 import com.example.ui.theme.ErrorSurface
 import com.example.ui.theme.GlassBorder
@@ -116,6 +118,7 @@ fun CoachingStudioScreen(
     BackHandler { onBack() }
 
     val context = LocalContext.current
+    val strings = LocalElaraStrings.current
     var typedAttempt by remember { mutableStateOf("") }
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -152,15 +155,19 @@ fun CoachingStudioScreen(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = session.lesson.title,
+                    text = LessonSpanishOverlay.lessonTitle(session.lesson.id, session.lesson.title, strings.isSpanish),
                     style = MaterialTheme.typography.titleMedium,
                     color = TextPrimary
                 )
                 Text(
                     text = if (session.customDrillPhrase != null) {
-                        "Adaptive Reinforcement Drill"
+                        strings.adaptiveDrillSubtitle
                     } else {
-                        "Drill ${session.phraseIndex + 1} of ${session.lesson.phrases.size} • ${phrase.focusSound}"
+                        strings.drillCounter(
+                            session.phraseIndex + 1,
+                            session.lesson.phrases.size,
+                            LessonSpanishOverlay.phraseFocusSound(phrase.id, phrase.focusSound, strings.isSpanish)
+                        )
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = accent
@@ -208,10 +215,10 @@ fun CoachingStudioScreen(
                 EmotionPill(
                     emotion = emotion,
                     statusLabel = when {
-                        isListening -> "Listening"
-                        session.isEvaluating -> "Scoring"
-                        isSpeaking -> "Speaking"
-                        else -> emotion.displayLabel
+                        isListening -> strings.statusListening
+                        session.isEvaluating -> strings.statusScoring
+                        isSpeaking -> strings.statusSpeaking
+                        else -> emotion.displayLabel(strings.isSpanish)
                     }
                 )
             }
@@ -230,7 +237,7 @@ fun CoachingStudioScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = phrase.focusSound.uppercase(),
+                        text = LessonSpanishOverlay.phraseFocusSound(phrase.id, phrase.focusSound, strings.isSpanish).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = accent
                     )
@@ -252,7 +259,7 @@ fun CoachingStudioScreen(
                     }
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = phrase.mouthTip,
+                        text = LessonSpanishOverlay.phraseMouthTip(phrase.id, phrase.mouthTip, strings.isSpanish),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary,
                         textAlign = TextAlign.Center
@@ -273,7 +280,7 @@ fun CoachingStudioScreen(
                         ) {
                             Icon(Icons.AutoMirrored.Filled.VolumeUp, null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Listen 1.0x", style = MaterialTheme.typography.labelLarge)
+                            Text(strings.listenNormal, style = MaterialTheme.typography.labelLarge)
                         }
                         OutlinedButton(
                             onClick = { onSpeakPhrase(phrase.text, SpeechSpeed.SLOW) },
@@ -283,7 +290,7 @@ fun CoachingStudioScreen(
                         ) {
                             Icon(Icons.Filled.SlowMotionVideo, null, tint = TextSecondary, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Slow 0.75x", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+                            Text(strings.listenSlow, style = MaterialTheme.typography.labelLarge, color = TextPrimary)
                         }
                     }
                 }
@@ -292,7 +299,7 @@ fun CoachingStudioScreen(
             // Live partial transcript
             AnimatedVisibility(visible = isListening && partialText.isNotBlank()) {
                 Text(
-                    text = "Hearing: \"$partialText\"",
+                    text = "${strings.hearingPrefix}: \"$partialText\"",
                     style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
                     color = EmotionListeningTeal,
                     modifier = Modifier.padding(top = 10.dp)
@@ -365,9 +372,9 @@ fun CoachingStudioScreen(
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = when {
-                    isListening -> "Listening... tap when finished"
-                    session.isEvaluating -> "${settings.customAiName} is analyzing your rhythm..."
-                    else -> "Tap mic & read the phrase aloud"
+                    isListening -> strings.listeningTapDone
+                    session.isEvaluating -> strings.analyzingRhythm(settings.customAiName)
+                    else -> strings.tapMicPrompt
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
@@ -378,7 +385,7 @@ fun CoachingStudioScreen(
             OutlinedTextField(
                 value = typedAttempt,
                 onValueChange = { typedAttempt = it },
-                placeholder = { Text("Or type what you said to check...", style = MaterialTheme.typography.bodySmall) },
+                placeholder = { Text(strings.typedAttemptPlaceholder, style = MaterialTheme.typography.bodySmall) },
                 singleLine = true,
                 shape = RoundedCornerShape(20.dp),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -438,6 +445,7 @@ private fun EvaluationScorecard(
     onLaunchAdaptiveDrill: () -> Unit,
     onNextPhrase: () -> Unit
 ) {
+    val strings = LocalElaraStrings.current
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
         borderColor = eval.emotion.primaryGlow.copy(alpha = 0.6f),
@@ -449,8 +457,8 @@ private fun EvaluationScorecard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                ScoreMetric("Accuracy", eval.accuracyScore, if (eval.accuracyScore >= 85) StatusStrong else StatusPractice)
-                ScoreMetric("Fluency", eval.fluencyScore, if (eval.fluencyScore >= 85) HoloCyan else StatusPractice)
+                ScoreMetric(strings.accuracyLabel, eval.accuracyScore, if (eval.accuracyScore >= 85) StatusStrong else StatusPractice)
+                ScoreMetric(strings.fluencyLabel, eval.fluencyScore, if (eval.fluencyScore >= 85) HoloCyan else StatusPractice)
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -463,7 +471,7 @@ private fun EvaluationScorecard(
             if (eval.wordFeedback.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "WORD-BY-WORD BREAKDOWN",
+                    text = strings.wordBreakdownHeader,
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary
                 )
@@ -521,7 +529,7 @@ private fun EvaluationScorecard(
                 ) {
                     Icon(Icons.Filled.AutoAwesome, null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Target Drill", style = MaterialTheme.typography.labelLarge)
+                    Text(strings.targetDrill, style = MaterialTheme.typography.labelLarge)
                 }
                 OutlinedButton(
                     onClick = onNextPhrase,
@@ -529,7 +537,7 @@ private fun EvaluationScorecard(
                     border = BorderStroke(1.dp, GlassBorderSubtle),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Next Phrase", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+                    Text(strings.nextPhrase, style = MaterialTheme.typography.labelLarge, color = TextPrimary)
                 }
             }
         }

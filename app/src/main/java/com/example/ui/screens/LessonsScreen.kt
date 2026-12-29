@@ -25,9 +25,11 @@ import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.FlightTakeoff
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.AlertDialog
@@ -59,9 +61,13 @@ import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.LessonCatalog
 import com.example.data.LessonProgressEntity
+import com.example.data.LessonSpanishOverlay
 import com.example.model.LessonItem
 import com.example.model.WeakSoundSummary
+import com.example.ui.components.CognatesBridgeCard
 import com.example.ui.components.GlassCard
+import com.example.ui.components.VowelBridgeCard
+import com.example.ui.i18n.LocalElaraStrings
 import com.example.ui.theme.ChamberNavy
 import com.example.ui.theme.EmotionGentleCoral
 import com.example.ui.theme.GlassBorder
@@ -84,10 +90,12 @@ fun LessonsScreen(
     isGeneratingLesson: Boolean,
     statusBanner: String?,
     onOpenLesson: (LessonItem) -> Unit,
+    onSpeakSample: (String, String) -> Unit,
     onCreateCustomLesson: (String) -> Unit,
     onPracticeWeakSound: (WeakSoundSummary) -> Unit,
     onOpenSettings: () -> Unit
 ) {
+    val strings = LocalElaraStrings.current
     var showCreateDialog by remember { mutableStateOf(false) }
     var customTopic by remember { mutableStateOf("") }
     val previewPainter = if (LocalInspectionMode.current) {
@@ -113,12 +121,12 @@ fun LessonsScreen(
         ) {
             Column {
                 Text(
-                    text = "English Classes",
+                    text = strings.lessonsTitle,
                     style = MaterialTheme.typography.headlineSmall,
                     color = TextPrimary
                 )
                 Text(
-                    text = "Guided pronunciation with $aiName",
+                    text = strings.lessonsSubtitle(aiName),
                     style = MaterialTheme.typography.labelSmall,
                     color = accentColor
                 )
@@ -175,12 +183,12 @@ fun LessonsScreen(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Build a Custom Roleplay",
+                                text = strings.customRoleplayTitle,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = TextPrimary
                             )
                             Text(
-                                text = "Job interview, hotel check-in, ordering coffee — $aiName crafts 4 drills instantly.",
+                                text = strings.customRoleplayDesc(aiName),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary
                             )
@@ -203,7 +211,7 @@ fun LessonsScreen(
                                         color = VoidBlack
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Crafting...", style = MaterialTheme.typography.labelLarge)
+                                    Text(strings.crafting, style = MaterialTheme.typography.labelLarge)
                                 } else {
                                     Icon(
                                         imageVector = Icons.Filled.AutoAwesome,
@@ -211,12 +219,34 @@ fun LessonsScreen(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Create AI Lesson", style = MaterialTheme.typography.labelLarge)
+                                    Text(strings.createAiLesson, style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }
                     }
                 }
+            }
+
+            // Interactive English <-> Spanish Vowel Chart
+            item(key = "vowel_bridge_chart") {
+                VowelBridgeCard(
+                    accentColor = accentColor,
+                    onSpeakSample = onSpeakSample,
+                    onOpenDrillLesson = { lessonId ->
+                        LessonCatalog.findLesson(lessonId)?.let(onOpenLesson)
+                    }
+                )
+            }
+
+            // Collapsible Cognates & False Friends Guide
+            item(key = "cognates_bridge_chart") {
+                CognatesBridgeCard(
+                    accentColor = accentColor,
+                    onSpeakSample = onSpeakSample,
+                    onOpenDrillLesson = { lessonId ->
+                        LessonCatalog.findLesson(lessonId)?.let(onOpenLesson)
+                    }
+                )
             }
 
             if (!statusBanner.isNullOrBlank()) {
@@ -268,12 +298,12 @@ fun LessonsScreen(
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "FOCUS SOUND: ${topWeak.soundLabel.uppercase()}",
+                                    text = "${strings.focusSoundPrefix}: ${topWeak.soundLabel.uppercase()}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = EmotionGentleCoral
                                 )
                                 Text(
-                                    text = "Try drilling \"${topWeak.exampleWord}\" again",
+                                    text = strings.tryDrilling(topWeak.exampleWord),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = TextPrimary
                                 )
@@ -293,7 +323,7 @@ fun LessonsScreen(
             if (customLessons.isNotEmpty()) {
                 item(key = "custom_header") {
                     Text(
-                        text = "Your Custom Lessons",
+                        text = strings.customLessonsHeader,
                         style = MaterialTheme.typography.titleMedium,
                         color = accentColor,
                         modifier = Modifier.padding(top = 4.dp)
@@ -316,6 +346,9 @@ fun LessonsScreen(
                     "wave" -> Icons.Filled.GraphicEq
                     "work" -> Icons.Filled.Work
                     "travel" -> Icons.Filled.FlightTakeoff
+                    "slang" -> Icons.Filled.AutoAwesome
+                    "vowels" -> Icons.Filled.RecordVoiceOver
+                    "launchpad" -> Icons.Filled.CompareArrows
                     else -> Icons.AutoMirrored.Filled.Chat
                 }
                 item(key = "track_${track.id}") {
@@ -334,12 +367,12 @@ fun LessonsScreen(
                         )
                         Column {
                             Text(
-                                text = track.title,
+                                text = LessonSpanishOverlay.trackTitle(track.id, track.title, strings.isSpanish),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = TextPrimary
                             )
                             Text(
-                                text = track.description,
+                                text = LessonSpanishOverlay.trackDescription(track.id, track.description, strings.isSpanish),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary
                             )
@@ -364,7 +397,7 @@ fun LessonsScreen(
             containerColor = ChamberNavy,
             title = {
                 Text(
-                    text = "Create AI English Lesson",
+                    text = strings.dialogCreateTitle,
                     style = MaterialTheme.typography.titleLarge,
                     color = accentColor
                 )
@@ -372,14 +405,14 @@ fun LessonsScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Enter any situation you want to master and $aiName will generate tailored phrases, syllable stress, and mouth tips.",
+                        text = strings.dialogCreateBody(aiName),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
                     OutlinedTextField(
                         value = customTopic,
                         onValueChange = { customTopic = it },
-                        placeholder = { Text("e.g. Ordering coffee politely") },
+                        placeholder = { Text(strings.dialogCreateHint) },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = accentColor,
@@ -410,12 +443,12 @@ fun LessonsScreen(
                     ),
                     modifier = Modifier.testTag("confirm_create_lesson_button")
                 ) {
-                    Text("Generate")
+                    Text(strings.generate)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showCreateDialog = false }) {
-                    Text("Cancel", color = TextSecondary)
+                    Text(strings.cancel, color = TextSecondary)
                 }
             }
         )
@@ -429,6 +462,7 @@ private fun LessonCard(
     accentColor: Color,
     onClick: () -> Unit
 ) {
+    val strings = LocalElaraStrings.current
     GlassCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -464,7 +498,7 @@ private fun LessonCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = lesson.title,
+                        text = LessonSpanishOverlay.lessonTitle(lesson.id, lesson.title, strings.isSpanish),
                         style = MaterialTheme.typography.titleSmall,
                         color = TextPrimary
                     )
@@ -473,7 +507,7 @@ private fun LessonCard(
                         color = accentColor.copy(alpha = 0.14f)
                     ) {
                         Text(
-                            text = lesson.level,
+                            text = LessonSpanishOverlay.lessonLevel(lesson.id, lesson.level, strings.isSpanish),
                             style = MaterialTheme.typography.labelSmall,
                             color = accentColor,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -481,14 +515,14 @@ private fun LessonCard(
                     }
                 }
                 Text(
-                    text = "${lesson.subtitle} • ${lesson.phrases.size} drills",
+                    text = "${LessonSpanishOverlay.lessonSubtitle(lesson.id, lesson.subtitle, strings.isSpanish)} • ${strings.drillsLabel(lesson.phrases.size)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
                 if (progress != null) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Best Accuracy: ${progress.bestAccuracy}%  •  Fluency: ${progress.bestFluency}%",
+                        text = strings.bestAccuracyLabel(progress.bestAccuracy, progress.bestFluency),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (progress.completed) StatusStrong else HoloCyan
                     )

@@ -1,6 +1,10 @@
 package com.example.ui
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,9 +12,12 @@ import com.example.data.ElaraAiRepository
 import com.example.data.ElaraDatabase
 import com.example.data.LessonCatalog
 import com.example.data.LessonProgressEntity
+import com.example.data.OfflineModelStatus
+import com.example.data.OnDeviceTranslatorManager
 import com.example.data.TranslationEntity
 import com.example.data.UserPreferences
 import com.example.data.WeakSoundEntity
+import com.example.model.AppLanguage
 import com.example.model.AppTab
 import com.example.model.AvatarEmotion
 import com.example.model.CoachTone
@@ -26,22 +33,29 @@ import com.example.model.WeakSoundSummary
 import com.example.model.findLanguage
 import com.example.speech.SpeechController
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val TAG = "ElaraViewModel"
 
 sealed interface AiTaskState {
     data object Idle : AiTaskState
     data object Thinking : AiTaskState
+    data class Streaming(val partialTranslation: String) : AiTaskState
     data class Error(val message: String) : AiTaskState
 }
 
@@ -70,6 +84,9 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = ElaraDatabase.getInstance(application).elaraDao()
     private val preferences = UserPreferences(application)
     private val aiRepository = ElaraAiRepository()
+    private val onDeviceTranslator = OnDeviceTranslatorManager()
+
+    val offlineModelStatus: StateFlow<OfflineModelStatus> = onDeviceTranslator.modelStatus
 
     val settings: StateFlow<UserSettings> = preferences.settingsFlow.stateIn(
         scope = viewModelScope,
@@ -145,6 +162,10 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
     private val _statusBanner = MutableStateFlow<String?>(null)
     val statusBanner: StateFlow<String?> = _statusBanner.asStateFlow()
 
+    private val _livePreviewTranslation = MutableStateFlow("")
+    val livePreviewTranslation: StateFlow<String> = _livePreviewTranslation.asStateFlow()
+
+    private var livePreviewJob: Job? = null
     private var activeVoicePurpose: VoicePurpose = VoicePurpose.TRANSLATE
 
     private enum class VoicePurpose { TRANSLATE, COACH_ATTEMPT }
@@ -152,6 +173,8 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
     val speechController = SpeechController(
         context = application,
         onFinalTranscript = { transcript ->
+            livePreviewJob?.cancel()
+            _livePreviewTranslation.value = ""
             if (activeVoicePurpose == VoicePurpose.COACH_ATTEMPT && _coachingSession.value != null) {
                 evaluateSpokenAttempt(transcript)
             } else {
@@ -159,6 +182,8 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
             }
         },
         onSpeechError = { err ->
+            livePreviewJob?.cancel()
+            _livePreviewTranslation.value = ""
             _statusBanner.value = err
             if (_aiState.value !is AiTaskState.Thinking) {
                 _activeEmotion.value = AvatarEmotion.CURIOUS
@@ -171,6 +196,77 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
     val audioLevel: StateFlow<Float> = speechController.audioLevel
     val isSpeaking: StateFlow<Boolean> = speechController.isSpeaking
     val speakingPulse: StateFlow<Int> = speechController.speakingPulse
+
+    init {
+        observeLiveSpeechPreview()
+        observeOfflineModelPrep()
+    }
+
+    private fun observeOfflineModelPrep() {
+        viewModelScope.launch {
+            settings
+                .map { Triple(it.hybridMode, it.sourceLangCode, it.targetLangCode) }
+                .distinctUntilChanged()
+                .collect { (hybrid, srcCode, tgtCode) ->
+                    if (hybrid && onDeviceTranslator.isPairDownloaded(srcCode, tgtCode)) {
+                        onDeviceTranslator.ensurePairDownloaded(findLanguage(srcCode), findLanguage(tgtCode))
+                    }
+                }
+        }
+    }
+
+    @OptIn(FlowPreview::class)
+    private fun observeLiveSpeechPreview() {
+        viewModelScope.launch {
+            partialSpeechText
+                .debounce(260L)
+                .distinctUntilChanged()
+                .collect { partial ->
+                    val cleaned = partial.trim()
+                    if (!isListening.value || activeVoicePurpose != VoicePurpose.TRANSLATE || cleaned.split(" ").size < 2) {
+                        return@collect
+                    }
+                    livePreviewJob?.cancel()
+                    livePreviewJob = launch {
+                        val current = settings.value
+                        val source = findLanguage(current.sourceLangCode)
+                        val target = findLanguage(current.targetLangCode)
+
+                        // Step 1: Zero-network on-device ML Kit instant preview if pack is ready
+                        if (current.hybridMode) {
+                            val instant = onDeviceTranslator.translateIfCached(
+                                text = cleaned,
+                                sourceLang = source,
+                                targetLang = target,
+                                twoWayAutoDetect = current.twoWayAutoDetect
+                            )
+                            if (instant != null && isListening.value) {
+                                _livePreviewTranslation.value = instant.translatedText
+                                return@launch
+                            }
+                        }
+
+                        // Step 2: Fast Flash-Lite streaming preview fallback
+                        try {
+                            aiRepository.translateLivePreview(
+                                partialText = cleaned,
+                                sourceLang = source,
+                                targetLang = target,
+                                twoWayAutoDetect = current.twoWayAutoDetect
+                            ) { liveOut ->
+                                if (isListening.value && liveOut.isNotBlank()) {
+                                    _livePreviewTranslation.value = liveOut
+                                }
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            // Preview is best-effort while speaking; final turn still runs full error-visible pipeline.
+                        }
+                    }
+                }
+        }
+    }
 
     private val encouragingGreetings = listOf(
         AvatarEmotion.HAPPY,
@@ -267,6 +363,28 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { preferences.updateHoloTheme(theme) }
     }
 
+    fun setAppLanguage(language: AppLanguage) {
+        viewModelScope.launch { preferences.updateAppLanguage(language) }
+    }
+
+    fun toggleHybridMode() {
+        viewModelScope.launch {
+            val next = !settings.value.hybridMode
+            preferences.updateHybridMode(next)
+            if (next) downloadOfflinePackNow()
+        }
+    }
+
+    fun downloadOfflinePackNow() {
+        viewModelScope.launch {
+            val current = settings.value
+            onDeviceTranslator.ensurePairDownloaded(
+                findLanguage(current.sourceLangCode),
+                findLanguage(current.targetLangCode)
+            )
+        }
+    }
+
     fun startTranslateListening() {
         activeVoicePurpose = VoicePurpose.TRANSLATE
         _statusBanner.value = null
@@ -284,6 +402,8 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun stopListening() {
+        livePreviewJob?.cancel()
+        _livePreviewTranslation.value = ""
         speechController.stopListening()
         if (_aiState.value !is AiTaskState.Thinking) {
             _activeEmotion.value = AvatarEmotion.SERENE
@@ -313,20 +433,63 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
             val current = settings.value
             val sourceLang = findLanguage(current.sourceLangCode)
             val targetLang = findLanguage(current.targetLangCode)
+            val tempId = -System.currentTimeMillis()
+            var instantTurnInserted: TranslationTurn? = null
 
             _aiState.value = AiTaskState.Thinking
             _activeEmotion.value = AvatarEmotion.THINKING
             _statusBanner.value = null
 
+            // Step 1: Instant zero-network ML Kit card (shows in milliseconds if language pack is cached!)
+            if (current.hybridMode) {
+                val instant = onDeviceTranslator.translateIfCached(
+                    text = text,
+                    sourceLang = sourceLang,
+                    targetLang = targetLang,
+                    twoWayAutoDetect = current.twoWayAutoDetect
+                )
+                if (instant != null) {
+                    val quickTurn = TranslationTurn(
+                        id = tempId,
+                        sourceText = text,
+                        sourceLanguage = instant.sourceLanguage,
+                        translatedText = instant.translatedText,
+                        targetLanguage = instant.targetLanguage,
+                        phoneticGuide = "",
+                        formality = "Instant",
+                        nuanceTip = "Upgrading with AI slang, tone & pronunciation coaching...",
+                        encouragement = "",
+                        emotion = AvatarEmotion.ENCOURAGING,
+                        isOfflineInstant = true
+                    )
+                    instantTurnInserted = quickTurn
+                    _conversationTurns.update { listOf(quickTurn) + it }
+                    _activeEmotion.value = AvatarEmotion.ENCOURAGING
+                    if (current.autoSpeak) {
+                        speakText(quickTurn.translatedText, quickTurn.targetLanguage)
+                    }
+                }
+            }
+
+            // Step 2: Upgrade with Gemini Flash-Lite natural phrasing, slang nuance, phonetics & emotion
             try {
                 val result = aiRepository.translateTurn(
                     userText = text,
                     sourceLang = sourceLang,
                     targetLang = targetLang,
                     twoWayAutoDetect = current.twoWayAutoDetect,
-                    recentTurns = _conversationTurns.value,
+                    recentTurns = _conversationTurns.value.filterNot { it.isOfflineInstant },
                     aiName = current.customAiName,
-                    coachTone = current.coachTone
+                    coachTone = current.coachTone,
+                    appLanguage = current.appLanguage,
+                    onPartialTranslation = { partial ->
+                        if (instantTurnInserted == null) {
+                            val prev = (_aiState.value as? AiTaskState.Streaming)?.partialTranslation
+                            if (partial.isNotBlank() && partial != prev) {
+                                _aiState.value = AiTaskState.Streaming(partial)
+                            }
+                        }
+                    }
                 )
 
                 val savedId = dao.insertTranslation(
@@ -345,25 +508,214 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 )
 
-                val savedTurn = result.copy(id = savedId)
-                _conversationTurns.update { listOf(savedTurn) + it }
+                val savedTurn = result.copy(id = savedId, isOfflineInstant = false)
+                _conversationTurns.update { list ->
+                    if (instantTurnInserted != null) {
+                        list.map { if (it.id == tempId) savedTurn else it }
+                    } else {
+                        listOf(savedTurn) + list
+                    }
+                }
                 _aiState.value = AiTaskState.Idle
                 _activeEmotion.value = result.emotion
 
-                if (current.autoSpeak) {
+                if (current.autoSpeak && instantTurnInserted == null) {
                     speakText(savedTurn.translatedText, savedTurn.targetLanguage)
                 }
             } catch (e: TimeoutCancellationException) {
                 Log.e(TAG, "Translation timed out", e)
-                val msg = "Translation timed out. Please check your connection and try again."
-                _aiState.value = AiTaskState.Error(msg)
-                _statusBanner.value = msg
-                _activeEmotion.value = AvatarEmotion.CONCERNED
+                if (instantTurnInserted != null) {
+                    val persistedOffline = instantTurnInserted.copy(
+                        nuanceTip = "Offline instant translation (AI nuance timed out)."
+                    )
+                    val savedId = dao.insertTranslation(
+                        TranslationEntity(
+                            sourceText = persistedOffline.sourceText,
+                            sourceLanguage = persistedOffline.sourceLanguage,
+                            translatedText = persistedOffline.translatedText,
+                            targetLanguage = persistedOffline.targetLanguage,
+                            phoneticGuide = "",
+                            formality = "Offline",
+                            nuanceTip = persistedOffline.nuanceTip,
+                            encouragement = "",
+                            emotion = persistedOffline.emotion.name,
+                            isBookmarked = false,
+                            timestampMs = persistedOffline.timestampMs
+                        )
+                    )
+                    _conversationTurns.update { list ->
+                        list.map { if (it.id == tempId) persistedOffline.copy(id = savedId) else it }
+                    }
+                    _aiState.value = AiTaskState.Idle
+                    _statusBanner.value = "Showing offline translation — connect for AI nuance & coaching."
+                } else {
+                    val msg = "Translation timed out. Please check your connection and try again."
+                    _aiState.value = AiTaskState.Error(msg)
+                    _statusBanner.value = msg
+                    _activeEmotion.value = AvatarEmotion.CONCERNED
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Translation failed", e)
-                val msg = e.localizedMessage ?: "Couldn't translate right now. Please try again."
+                if (instantTurnInserted != null) {
+                    val persistedOffline = instantTurnInserted.copy(
+                        nuanceTip = "Offline instant translation (connect for AI coaching)."
+                    )
+                    val savedId = dao.insertTranslation(
+                        TranslationEntity(
+                            sourceText = persistedOffline.sourceText,
+                            sourceLanguage = persistedOffline.sourceLanguage,
+                            translatedText = persistedOffline.translatedText,
+                            targetLanguage = persistedOffline.targetLanguage,
+                            phoneticGuide = "",
+                            formality = "Offline",
+                            nuanceTip = persistedOffline.nuanceTip,
+                            encouragement = "",
+                            emotion = persistedOffline.emotion.name,
+                            isBookmarked = false,
+                            timestampMs = persistedOffline.timestampMs
+                        )
+                    )
+                    _conversationTurns.update { list ->
+                        list.map { if (it.id == tempId) persistedOffline.copy(id = savedId) else it }
+                    }
+                    _aiState.value = AiTaskState.Idle
+                    _statusBanner.value = "Showing offline translation — connect for AI nuance & coaching."
+                } else {
+                    val msg = e.localizedMessage ?: "Couldn't translate right now. Please try again."
+                    _aiState.value = AiTaskState.Error(msg)
+                    _statusBanner.value = msg
+                    _activeEmotion.value = AvatarEmotion.CONCERNED
+                }
+            }
+        }
+    }
+
+    fun translateImageUri(uri: Uri) {
+        viewModelScope.launch {
+            val current = settings.value
+            val sourceLang = findLanguage(current.sourceLangCode)
+            val targetLang = findLanguage(current.targetLangCode)
+            _aiState.value = AiTaskState.Thinking
+            _activeEmotion.value = AvatarEmotion.THINKING
+            _statusBanner.value = null
+            try {
+                val bitmap = withContext(Dispatchers.IO) {
+                    val resolver = getApplication<Application>().contentResolver
+                    val raw = resolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream)
+                    } ?: throw IllegalStateException("Couldn't open that photo.")
+                    val maxDim = 1440
+                    if (raw.width > maxDim || raw.height > maxDim) {
+                        val scale = maxDim.toFloat() / maxOf(raw.width, raw.height)
+                        val scaled = Bitmap.createScaledBitmap(
+                            raw,
+                            (raw.width * scale).toInt().coerceAtLeast(1),
+                            (raw.height * scale).toInt().coerceAtLeast(1),
+                            true
+                        )
+                        if (scaled !== raw) raw.recycle()
+                        scaled
+                    } else {
+                        raw
+                    }
+                }
+                val result = aiRepository.translateImage(
+                    bitmap = bitmap,
+                    sourceLang = sourceLang,
+                    targetLang = targetLang,
+                    aiName = current.customAiName,
+                    coachTone = current.coachTone
+                )
+                val savedId = dao.insertTranslation(
+                    TranslationEntity(
+                        sourceText = result.sourceText,
+                        sourceLanguage = result.sourceLanguage,
+                        translatedText = result.translatedText,
+                        targetLanguage = result.targetLanguage,
+                        phoneticGuide = result.phoneticGuide,
+                        formality = result.formality,
+                        nuanceTip = result.nuanceTip,
+                        encouragement = result.encouragement,
+                        emotion = result.emotion.name,
+                        isBookmarked = false,
+                        timestampMs = result.timestampMs
+                    )
+                )
+                _conversationTurns.update { listOf(result.copy(id = savedId)) + it }
+                _aiState.value = AiTaskState.Idle
+                _activeEmotion.value = result.emotion
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Image translation failed", e)
+                val msg = e.localizedMessage ?: "Couldn't translate that image."
+                _aiState.value = AiTaskState.Error(msg)
+                _statusBanner.value = msg
+                _activeEmotion.value = AvatarEmotion.CONCERNED
+            }
+        }
+    }
+
+    fun translateDocumentUri(uri: Uri) {
+        viewModelScope.launch {
+            val current = settings.value
+            val sourceLang = findLanguage(current.sourceLangCode)
+            val targetLang = findLanguage(current.targetLangCode)
+            _aiState.value = AiTaskState.Thinking
+            _activeEmotion.value = AvatarEmotion.THINKING
+            _statusBanner.value = null
+            try {
+                val (fileName, mimeType, bytes) = withContext(Dispatchers.IO) {
+                    val resolver = getApplication<Application>().contentResolver
+                    val mime = resolver.getType(uri) ?: "application/pdf"
+                    var displayName = "document"
+                    resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                        if (c.moveToFirst()) {
+                            val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                            if (idx >= 0) displayName = c.getString(idx) ?: displayName
+                        }
+                    }
+                    val data = resolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: throw IllegalStateException("Couldn't read that file.")
+                    if (data.size > 12 * 1024 * 1024) {
+                        throw IllegalStateException("Please pick a document under 12 MB.")
+                    }
+                    Triple(displayName, mime, data)
+                }
+                val result = aiRepository.translateDocumentBytes(
+                    fileName = fileName,
+                    mimeType = mimeType,
+                    bytes = bytes,
+                    sourceLang = sourceLang,
+                    targetLang = targetLang,
+                    aiName = current.customAiName,
+                    coachTone = current.coachTone
+                )
+                val savedId = dao.insertTranslation(
+                    TranslationEntity(
+                        sourceText = result.sourceText,
+                        sourceLanguage = result.sourceLanguage,
+                        translatedText = result.translatedText,
+                        targetLanguage = result.targetLanguage,
+                        phoneticGuide = result.phoneticGuide,
+                        formality = result.formality,
+                        nuanceTip = result.nuanceTip,
+                        encouragement = result.encouragement,
+                        emotion = result.emotion.name,
+                        isBookmarked = false,
+                        timestampMs = result.timestampMs
+                    )
+                )
+                _conversationTurns.update { listOf(result.copy(id = savedId)) + it }
+                _aiState.value = AiTaskState.Idle
+                _activeEmotion.value = result.emotion
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Document translation failed", e)
+                val msg = e.localizedMessage ?: "Couldn't translate that document."
                 _aiState.value = AiTaskState.Error(msg)
                 _statusBanner.value = msg
                 _activeEmotion.value = AvatarEmotion.CONCERNED
@@ -486,7 +838,8 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
                     spokenAttempt = cleanAttempt,
                     focusSound = phrase.focusSound,
                     aiName = current.customAiName,
-                    coachTone = current.coachTone
+                    coachTone = current.coachTone,
+                    appLanguage = current.appLanguage
                 )
 
                 _coachingSession.update {
@@ -536,8 +889,8 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
 
-                // Speak warm feedback aloud so Elara's lips animate naturally
-                speakText(evaluation.coachFeedback, "en", SpeechSpeed.NORMAL)
+                // Speak warm feedback aloud in the active app language so Elara's voice matches naturally
+                speakText(evaluation.coachFeedback, current.appLanguage.code, SpeechSpeed.NORMAL)
             } catch (e: TimeoutCancellationException) {
                 Log.e(TAG, "Pronunciation check timed out", e)
                 _coachingSession.update { it?.copy(isEvaluating = false) }
@@ -563,7 +916,10 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
             _activeEmotion.value = AvatarEmotion.THINKING
             _statusBanner.value = null
             try {
-                val created = aiRepository.generateCustomLesson(cleanTopic)
+                val created = aiRepository.generateCustomLesson(
+                    topic = cleanTopic,
+                    appLanguage = settings.value.appLanguage
+                )
                 _customLessons.update { listOf(created) + it }
                 _isGeneratingLesson.value = false
                 openLesson(created)
@@ -586,5 +942,6 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         super.onCleared()
         speechController.release()
+        onDeviceTranslator.release()
     }
 }

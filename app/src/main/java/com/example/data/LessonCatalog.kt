@@ -225,6 +225,363 @@ object LessonCatalog {
                     )
                 )
             )
+        ),
+        LessonTrack(
+            id = "slang",
+            title = "Real-World Slang & Idioms",
+            description = "Sound relaxed and native with everyday slang, idioms, and casual phrasing",
+            iconKey = "slang",
+            accentHex = 0xFFFF9F68,
+            lessons = listOf(
+                LessonItem(
+                    id = "sl_everyday",
+                    trackId = "slang",
+                    title = "Everyday Slang",
+                    subtitle = "Casual phrases locals use daily",
+                    level = "Slang",
+                    phrases = listOf(
+                        LessonPhrase(
+                            id = "sl_e1",
+                            text = "No worries, hit me up whenever you are free.",
+                            stressDisplay = "No WOR-ries, HIT me UP when-EV-er you're FREE.",
+                            phoneticGuide = "noh WUR-eez, HIT mee UP wen-EV-ur yoor FREE",
+                            mouthTip = "'Hit me up' means message or call me. Blend 'hit me up' lightly as one smooth beat.",
+                            focusSound = "Slang & Linking"
+                        ),
+                        LessonPhrase(
+                            id = "sl_e2",
+                            text = "I am totally down to grab a quick bite later.",
+                            stressDisplay = "I'm TO-tal-ly DOWN to GRAB a quick BITE LA-ter.",
+                            phoneticGuide = "eyem TOH-tuh-lee DOWN tuh GRAB uh kwik BYTE LAY-tur",
+                            mouthTip = "'Down to' means happy/ready to do something; 'grab a bite' means get casual food.",
+                            focusSound = "Casual Rhythm"
+                        ),
+                        LessonPhrase(
+                            id = "sl_e3",
+                            text = "That movie was low-key awesome, I did not expect it.",
+                            stressDisplay = "That MOO-vie was LOW-key AWE-some, I didn't ex-PECT it.",
+                            phoneticGuide = "that MOO-vee wuz LOH-kee AW-sum, eye DID-unt ik-SPEK tit",
+                            mouthTip = "'Low-key' means subtly or unexpectedly. Soften the 't' in 'didn't' for natural speech.",
+                            focusSound = "Modern Slang"
+                        )
+                    )
+                ),
+                LessonItem(
+                    id = "sl_idioms",
+                    trackId = "slang",
+                    title = "Must-Know Idioms",
+                    subtitle = "Understand what people really mean",
+                    level = "Idioms",
+                    phrases = listOf(
+                        LessonPhrase(
+                            id = "sl_i1",
+                            text = "Let us play it by ear and see how the weather holds up.",
+                            stressDisplay = "Let's PLAY it by EAR and see how the WEA-ther HOLDS up.",
+                            phoneticGuide = "lets PLAY it by EER and see how thuh WEH-thur HOLDZ up",
+                            mouthTip = "'Play it by ear' means decide as you go instead of planning strictly ahead.",
+                            focusSound = "Idiom Flow"
+                        ),
+                        LessonPhrase(
+                            id = "sl_i2",
+                            text = "Honestly, that presentation was a piece of cake for you.",
+                            stressDisplay = "HON-est-ly, that was a PIECE of CAKE for you.",
+                            phoneticGuide = "AHN-ist-lee, that wuz uh PEECE uv KAYK fur yoo",
+                            mouthTip = "'Piece of cake' means very easy. Keep the 'h' in 'honestly' completely silent!",
+                            focusSound = "Silent H"
+                        ),
+                        LessonPhrase(
+                            id = "sl_i3",
+                            text = "I am feeling a bit under the weather today.",
+                            stressDisplay = "I'm FEEL-ing a bit UN-der the WEA-ther to-DAY.",
+                            phoneticGuide = "eyem FEE-ling uh bit UN-dur thuh WEH-thur tuh-DAY",
+                            mouthTip = "'Under the weather' means feeling slightly sick or low energy. Buzz the 'th' in 'weather'.",
+                            focusSound = "Voiced TH /ð/"
+                        )
+                    )
+                )
+            )
+        ),
+        LessonTrack(
+            id = "vowels",
+            title = "English ↔ Spanish Vowel Bridge",
+            description = "Map English's 12+ vowel sounds onto Spanish's 5 pure vowels (A, E, I, O, U)",
+            iconKey = "vowels",
+            accentHex = 0xFF56F0FF,
+            lessons = listOf(
+                LessonItem(
+                    id = "vw_ae",
+                    trackId = "vowels",
+                    title = "A & E: Cat, Cake & Bed",
+                    subtitle = "Break free from flat 'ah' and 'eh'",
+                    level = "Vowels",
+                    phrases = listOf(
+                        LessonPhrase(
+                            id = "vw_ae1",
+                            text = "The black cat sat near the calm father.",
+                            stressDisplay = "The BLACK CAT sat near the CALM FA-ther.",
+                            phoneticGuide = "thuh BLAK KAT sat neer thuh KAHM FAH-thur",
+                            mouthTip = "'Cat' (/æ/) opens wider and brighter than Spanish 'a' in 'casa'; 'calm/father' (/ɑː/) matches pure Spanish 'a'.",
+                            focusSound = "Short /æ/ vs /ɑː/"
+                        ),
+                        LessonPhrase(
+                            id = "vw_ae2",
+                            text = "Ten red beds sit about a sofa.",
+                            stressDisplay = "Ten RED BEDS sit a-BOUT a SO-fa.",
+                            phoneticGuide = "ten RED BEDZ sit uh-BOWT uh SOH-fuh",
+                            mouthTip = "'Bed' (/ɛ/) is close to Spanish 'e' in 'mesa'. The unstressed 'a' in 'about' and 'sofa' relaxes into a tiny weak 'uh' (/ə/).",
+                            focusSound = "Short /ɛ/ & Schwa /ə/"
+                        ),
+                        LessonPhrase(
+                            id = "vw_ae3",
+                            text = "That bad habit can actually change fast.",
+                            stressDisplay = "That BAD HAB-it can AC-tu-al-ly CHANGE fast.",
+                            phoneticGuide = "that BAD HAB-it kan AK-choo-uh-lee CHAYNJ fast",
+                            mouthTip = "Smile corners slightly back for 'bad/habit/actually' so they don't blend into Spanish 'ah'.",
+                            focusSound = "Short A /æ/"
+                        )
+                    )
+                ),
+                LessonItem(
+                    id = "vw_i",
+                    trackId = "vowels",
+                    title = "Ship vs. Sheep (I & EE)",
+                    subtitle = "Spanish 'i' vs. relaxed English /ɪ/",
+                    level = "Vowels",
+                    phrases = listOf(
+                        LessonPhrase(
+                            id = "vw_i1",
+                            text = "Please leave this big green ship at the pier.",
+                            stressDisplay = "Please LEAVE this BIG GREEN SHIP at the pier.",
+                            phoneticGuide = "pleez LEEV this BIG GREEN SHIP at thuh peer",
+                            mouthTip = "'Leave/green' match Spanish 'i' in 'sí' (smile & hold). 'This/big/ship' drop relaxed toward Spanish 'e' (no smile!).",
+                            focusSound = "Tense /iː/ vs /ɪ/"
+                        ),
+                        LessonPhrase(
+                            id = "vw_i2",
+                            text = "Sit in this seat and feel the breeze.",
+                            stressDisplay = "SIT in this SEAT and FEEL the BREEZE.",
+                            phoneticGuide = "SIT in this SEET and FEEL thuh BREEZ",
+                            mouthTip = "Contrast short quick 'sit' (/ɪ/) with longer smiling 'seat' (/iː/) so listeners never mix them up.",
+                            focusSound = "Minimal Pairs"
+                        ),
+                        LessonPhrase(
+                            id = "vw_i3",
+                            text = "Six sheep sleep peacefully in the city.",
+                            stressDisplay = "SIX SHEEP SLEEP PEACE-ful-ly in the CI-ty.",
+                            phoneticGuide = "SIKS SHEEP SLEEP PEES-ful-lee in thuh SI-tee",
+                            mouthTip = "Keep 'six' and 'city' short and lazy; keep 'sheep/sleep/peace' bright like Spanish 'sí'.",
+                            focusSound = "I Contrast"
+                        )
+                    )
+                ),
+                LessonItem(
+                    id = "vw_ou",
+                    trackId = "vowels",
+                    title = "Pull vs. Pool (O & U)",
+                    subtitle = "Glide O, short UH, and tense vs. soft OO",
+                    level = "Vowels",
+                    phrases = listOf(
+                        LessonPhrase(
+                            id = "vw_ou1",
+                            text = "Look at that good book near the cool pool.",
+                            stressDisplay = "LOOK at that GOOD BOOK near the COOL POOL.",
+                            phoneticGuide = "LUK at that GUD BUK neer thuh KOOL POOL",
+                            mouthTip = "'Cool/pool' match Spanish 'u' in 'tú' (tight round lips). 'Look/good/book' loosen your lips into a shorter /ʊ/.",
+                            focusSound = "Tense /uː/ vs /ʊ/"
+                        ),
+                        LessonPhrase(
+                            id = "vw_ou2",
+                            text = "Go home slowly on the open road.",
+                            stressDisplay = "GO HOME SLOW-ly on the O-pen ROAD.",
+                            phoneticGuide = "goh hohm SLOH-lee on thuh OH-pen rohd",
+                            mouthTip = "Unlike static Spanish 'o' (solo), gently round your lips at the end of each English 'o' so it glides into 'ou'.",
+                            focusSound = "Gliding O /oʊ/"
+                        ),
+                        LessonPhrase(
+                            id = "vw_ou3",
+                            text = "My sunny cup of coffee is hot, not cold.",
+                            stressDisplay = "My SUN-ny CUP of COF-fee is HOT, not COLD.",
+                            phoneticGuide = "my SUN-ee KUP uv KAW-fee iz HAHT, naht KOHLD",
+                            mouthTip = "'Sunny/cup' use the quick relaxed center 'uh' (/ʌ/). In US English 'hot/not' drop open toward Spanish 'a'.",
+                            focusSound = "Short /ʌ/ & /ɑː/"
+                        )
+                    )
+                ),
+                LessonItem(
+                    id = "vw_silent_e",
+                    trackId = "vowels",
+                    title = "Magic Silent E & Diphthongs",
+                    subtitle = "How ending E changes the vowel sound",
+                    level = "Vowels",
+                    phrases = listOf(
+                        LessonPhrase(
+                            id = "vw_s1",
+                            text = "Wear a cap before you bake a cake.",
+                            stressDisplay = "Wear a CAP be-fore you BAKE a CAKE.",
+                            phoneticGuide = "wair uh KAP bee-FOR yoo BAYK uh KAYK",
+                            mouthTip = "Silent 'e' turns 'cap' (/æ/) into 'cake' (/eɪ/ like Spanish 'ei' in 'reina'). Never say the final 'e' aloud.",
+                            focusSound = "Cap → Cape"
+                        ),
+                        LessonPhrase(
+                            id = "vw_s2",
+                            text = "Take a tiny bit, then a bigger bite.",
+                            stressDisplay = "Take a TI-ny BIT, then a BIG-ger BITE.",
+                            phoneticGuide = "tayk uh TY-nee BIT, then uh BIG-ur BYTE",
+                            mouthTip = "'Bit' is relaxed /ɪ/, while silent 'e' makes 'bite' slide like Spanish 'ai' in 'aire'.",
+                            focusSound = "Bit → Bite"
+                        ),
+                        LessonPhrase(
+                            id = "vw_s3",
+                            text = "I hope you can play smooth music on this tube.",
+                            stressDisplay = "I HOPE you can play smooth MU-sic on this TUBE.",
+                            phoneticGuide = "eye HOHP yoo kan play smooth MYOO-zik on this TOOB",
+                            mouthTip = "Keep 'hope' gliding ('ou') and start 'music' with a clear 'y' like Spanish 'iu' in 'ciudad'.",
+                            focusSound = "Hop → Hope"
+                        )
+                    )
+                )
+            )
+        ),
+        LessonTrack(
+            id = "launchpad",
+            title = "Spanish → English Launchpad",
+            description = "Minimal pairs, false friends, prepositions, phrasal verbs & consonant clusters",
+            iconKey = "launchpad",
+            accentHex = 0xFFFFD873,
+            lessons = listOf(
+                LessonItem(
+                    id = "lp_pairs",
+                    trackId = "launchpad",
+                    title = "Minimal Pairs Sprint",
+                    subtitle = "ship/sheep, book/boot & bat/bet/bit/but",
+                    level = "Drills",
+                    phrases = listOf(
+                        LessonPhrase(
+                            id = "lp_p1",
+                            text = "This big ship carries three green sheep.",
+                            stressDisplay = "This BIG SHIP car-ries THREE GREEN SHEEP.",
+                            phoneticGuide = "this BIG SHIP KAIR-eez three GREEN SHEEP",
+                            mouthTip = "Keep 'this/big/ship' relaxed & quick (/ɪ/), and smile slightly on 'three/green/sheep' (/iː/ like Spanish 'sí').",
+                            focusSound = "Ship vs. Sheep"
+                        ),
+                        LessonPhrase(
+                            id = "lp_p2",
+                            text = "Put that good book next to your blue boot.",
+                            stressDisplay = "Put that GOOD BOOK next to your BLUE BOOT.",
+                            phoneticGuide = "put that GUD BUK nekst too yur BLOO BOOT",
+                            mouthTip = "Loosen lips on 'put/good/book' (/ʊ/). Round lips forward tightly on 'blue/boot' (/uː/ like Spanish 'tú').",
+                            focusSound = "Book vs. Boot"
+                        ),
+                        LessonPhrase(
+                            id = "lp_p3",
+                            text = "I bet the bat bit a bug, not what you bought.",
+                            stressDisplay = "I BET the BAT BIT a BUG, not what you BOUGHT.",
+                            phoneticGuide = "eye BET thuh BAT BIT uh BUG, naht wut yoo BAWT",
+                            mouthTip = "Step your jaw through 5 English vowels: bet (/ɛ/) → bat (/æ/) → bit (/ɪ/) → bug (/ʌ/) → bought (/ɔː/).",
+                            focusSound = "5-Vowel Contrast"
+                        )
+                    )
+                ),
+                LessonItem(
+                    id = "lp_false_friends",
+                    trackId = "launchpad",
+                    title = "False Friends Rescue",
+                    subtitle = "Dodge actually, library & embarrassed traps",
+                    level = "Vocab",
+                    phrases = listOf(
+                        LessonPhrase(
+                            id = "lp_f1",
+                            text = "Actually, I am currently studying at the library.",
+                            stressDisplay = "AC-tu-al-ly, I'm CUR-rent-ly STU-dy-ing at the LI-bra-ry.",
+                            phoneticGuide = "AK-choo-uh-lee, eyem KUR-unt-lee STU-dee-ing at thuh LY-brair-ee",
+                            mouthTip = "'Actually' = in fact (en realidad); 'currently' = right now (actualmente); 'library' = biblioteca, NOT librería!",
+                            focusSound = "False Friends"
+                        ),
+                        LessonPhrase(
+                            id = "lp_f2",
+                            text = "That sensible plan really helped us find the exit.",
+                            stressDisplay = "That SEN-si-ble plan REAL-ly helped us find the EX-it.",
+                            phoneticGuide = "that SEN-suh-bul plan REE-uh-lee helpt us fynd thuh EK-sit",
+                            mouthTip = "'Sensible' = practical (sensato), NOT sensitive (emocional). 'Exit' = salida, NOT éxito (success)!",
+                            focusSound = "False Friends"
+                        ),
+                        LessonPhrase(
+                            id = "lp_f3",
+                            text = "I realized I was too embarrassed to pretend I knew.",
+                            stressDisplay = "I RE-al-ized I was too em-BAR-rassed to pre-TEND I knew.",
+                            phoneticGuide = "eye REE-uh-lyzd eye wuz too im-BAIR-ust too pree-TEND eye noo",
+                            mouthTip = "'Embarrassed' = avergonzado (NOT embarazada). 'Realize' = darse cuenta. 'Pretend' = fingir.",
+                            focusSound = "False Friends"
+                        )
+                    )
+                ),
+                LessonItem(
+                    id = "lp_grammar",
+                    trackId = "launchpad",
+                    title = "Prepositions & Phrasal Verbs",
+                    subtitle = "In/on/at, depend on, make vs. do",
+                    level = "Grammar",
+                    phrases = listOf(
+                        LessonPhrase(
+                            id = "lp_g1",
+                            text = "It depends on the weather, so I will listen to the forecast.",
+                            stressDisplay = "It de-PENDS ON the WEA-ther, so I'll LIS-ten TO the FORE-cast.",
+                            phoneticGuide = "it dee-PENDZ AHN thuh WEH-thur, soh eyel LIS-un TOO thuh FOR-kast",
+                            mouthTip = "English uses 'depend ON' (not 'of') and 'listen TO' (always include 'to' before an object). Silent 't' in 'listen'!",
+                            focusSound = "Prepositions"
+                        ),
+                        LessonPhrase(
+                            id = "lp_g2",
+                            text = "I need to make a decision and do my homework on Monday.",
+                            stressDisplay = "I need to MAKE a de-CI-sion and DO my HOME-work on MON-day.",
+                            phoneticGuide = "eye need too MAYK uh dee-SIZH-un and DOO my HOHM-wurk on MUN-day",
+                            mouthTip = "Spanish 'hacer' splits into 'make' (create/decide) and 'do' (tasks/work). Use 'ON' for days of the week.",
+                            focusSound = "Make vs. Do"
+                        ),
+                        LessonPhrase(
+                            id = "lp_g3",
+                            text = "Please turn off the lights at night and pick up your bag.",
+                            stressDisplay = "Please TURN OFF the lights at NIGHT and PICK UP your bag.",
+                            phoneticGuide = "pleez TURN AWF thuh lyts at NYTE and PIK UP yur bag",
+                            mouthTip = "Link phrasal verbs smoothly like one word: 'turn-OFF' and 'pick-UP'. Use 'AT night', 'IN the morning'.",
+                            focusSound = "Phrasal Verbs"
+                        )
+                    )
+                ),
+                LessonItem(
+                    id = "lp_clusters",
+                    trackId = "launchpad",
+                    title = "Clusters, SH & Silent Endings",
+                    subtitle = "Drop the extra 'e' before S-clusters",
+                    level = "Clusters",
+                    phrases = listOf(
+                        LessonPhrase(
+                            id = "lp_c1",
+                            text = "We speak English at school and stop at the station.",
+                            stressDisplay = "We SPEAK ENG-lish at SCHOOL and STOP at the STA-tion.",
+                            phoneticGuide = "wee SPEEK ING-glish at SKOOL and STAHP at thuh STAY-shun",
+                            mouthTip = "Hold a crisp hiss 'ssss-' before p/k/t — avoid adding an extra Spanish 'e' (say 'school', not 'es-chool').",
+                            focusSound = "S-Clusters"
+                        ),
+                        LessonPhrase(
+                            id = "lp_c2",
+                            text = "She washed her fresh shirt and checked her watch.",
+                            stressDisplay = "She WASHED her FRESH shirt and CHECKED her WATCH.",
+                            phoneticGuide = "shee WAHSHT hur FRESH shurt and CHEKT hur WAHCH",
+                            mouthTip = "Keep 'sh' smooth air (she/washed/fresh) vs. 'ch' sharp pop (checked/watch). Both '-ed' endings sound like a crisp 't'!",
+                            focusSound = "SH vs. CH & -ED"
+                        ),
+                        LessonPhrase(
+                            id = "lp_c3",
+                            text = "I actually wanted to work, but my friend called late.",
+                            stressDisplay = "I AC-tu-al-ly WAN-ted to work, but my friend CALLED late.",
+                            phoneticGuide = "eye AK-choo-uh-lee WAHN-tid too wurk, but my frend KAWLD layt",
+                            mouthTip = "Only add an extra syllable '-id' when '-ed' follows T or D ('wanted'). In 'called', glide right into a soft 'd' (no extra beat!).",
+                            focusSound = "Silent -ED"
+                        )
+                    )
+                )
+            )
         )
     )
 

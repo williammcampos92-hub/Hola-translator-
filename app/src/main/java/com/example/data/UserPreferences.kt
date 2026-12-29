@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.model.AppLanguage
 import com.example.model.CoachTone
 import com.example.model.HoloThemePreset
 import com.example.model.SpeechSpeed
@@ -29,6 +30,8 @@ class UserPreferences(private val context: Context) {
         val AI_NAME = stringPreferencesKey("custom_ai_name")
         val COACH_TONE = stringPreferencesKey("coach_tone")
         val HOLO_THEME = stringPreferencesKey("holo_theme")
+        val HYBRID_MODE = booleanPreferencesKey("hybrid_mode")
+        val APP_LANG = stringPreferencesKey("app_language")
     }
 
     val settingsFlow: Flow<UserSettings> = context.elaraDataStore.data.map { prefs ->
@@ -36,9 +39,11 @@ class UserPreferences(private val context: Context) {
         val speedName = prefs[Keys.SPEED] ?: SpeechSpeed.NORMAL.name
         val toneName = prefs[Keys.COACH_TONE] ?: CoachTone.ENCOURAGING.name
         val themeName = prefs[Keys.HOLO_THEME] ?: HoloThemePreset.CYAN.name
+        val defaultAppLang = AppLanguage.ES
+        val appLangName = prefs[Keys.APP_LANG] ?: defaultAppLang.name
         UserSettings(
-            sourceLangCode = prefs[Keys.SOURCE_LANG] ?: "en",
-            targetLangCode = prefs[Keys.TARGET_LANG] ?: "es",
+            sourceLangCode = prefs[Keys.SOURCE_LANG] ?: "es",
+            targetLangCode = prefs[Keys.TARGET_LANG] ?: "en",
             voiceAccent = runCatching { VoiceAccent.valueOf(accentName) }.getOrDefault(VoiceAccent.US),
             speechSpeed = runCatching { SpeechSpeed.valueOf(speedName) }.getOrDefault(SpeechSpeed.NORMAL),
             autoSpeak = prefs[Keys.AUTO_SPEAK] ?: true,
@@ -46,7 +51,9 @@ class UserPreferences(private val context: Context) {
             glowIntensity = (prefs[Keys.GLOW_INTENSITY] ?: 0.85f).coerceIn(0.4f, 1.0f),
             customAiName = prefs[Keys.AI_NAME]?.takeIf { it.isNotBlank() } ?: "Elara",
             coachTone = runCatching { CoachTone.valueOf(toneName) }.getOrDefault(CoachTone.ENCOURAGING),
-            holoTheme = runCatching { HoloThemePreset.valueOf(themeName) }.getOrDefault(HoloThemePreset.CYAN)
+            holoTheme = runCatching { HoloThemePreset.valueOf(themeName) }.getOrDefault(HoloThemePreset.CYAN),
+            hybridMode = prefs[Keys.HYBRID_MODE] ?: true,
+            appLanguage = runCatching { AppLanguage.valueOf(appLangName) }.getOrDefault(defaultAppLang)
         )
     }
 
@@ -87,5 +94,13 @@ class UserPreferences(private val context: Context) {
 
     suspend fun updateHoloTheme(theme: HoloThemePreset) {
         context.elaraDataStore.edit { it[Keys.HOLO_THEME] = theme.name }
+    }
+
+    suspend fun updateHybridMode(enabled: Boolean) {
+        context.elaraDataStore.edit { it[Keys.HYBRID_MODE] = enabled }
+    }
+
+    suspend fun updateAppLanguage(language: AppLanguage) {
+        context.elaraDataStore.edit { it[Keys.APP_LANG] = language.name }
     }
 }

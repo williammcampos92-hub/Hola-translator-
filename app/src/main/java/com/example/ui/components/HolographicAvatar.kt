@@ -34,7 +34,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -423,10 +422,7 @@ fun HolographicAvatar(
 
                 // Emotion chromatic tint wash blended softly over hologram
                 if (emotion != AvatarEmotion.SERENE || tapSmileBoost || baseGlowOverride != null) {
-                    drawRect(
-                        color = primaryGlow.copy(alpha = 0.16f * clampedGlow),
-                        blendMode = BlendMode.Screen
-                    )
+                    drawRect(color = primaryGlow.copy(alpha = 0.14f * clampedGlow))
                 }
 
                 // Soft feathered edge vignette so the hologram dissolves magically into the chamber
@@ -454,28 +450,26 @@ fun HolographicAvatar(
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                cheekColor.copy(alpha = cheekGlow * 0.28f * clampedGlow),
+                                cheekColor.copy(alpha = cheekGlow * 0.24f * clampedGlow),
                                 Color.Transparent
                             ),
                             center = Offset(w * 0.36f, h * 0.535f),
                             radius = cheekRadius
                         ),
                         radius = cheekRadius,
-                        center = Offset(w * 0.36f, h * 0.535f),
-                        blendMode = BlendMode.Screen
+                        center = Offset(w * 0.36f, h * 0.535f)
                     )
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                cheekColor.copy(alpha = cheekGlow * 0.28f * clampedGlow),
+                                cheekColor.copy(alpha = cheekGlow * 0.24f * clampedGlow),
                                 Color.Transparent
                             ),
                             center = Offset(w * 0.64f, h * 0.535f),
                             radius = cheekRadius
                         ),
                         radius = cheekRadius,
-                        center = Offset(w * 0.64f, h * 0.535f),
-                        blendMode = BlendMode.Screen
+                        center = Offset(w * 0.64f, h * 0.535f)
                     )
                 }
 
@@ -544,23 +538,22 @@ fun HolographicAvatar(
                     brush = Brush.verticalGradient(
                         colors = listOf(
                             Color.Transparent,
-                            primaryGlow.copy(alpha = 0.16f * clampedGlow),
+                            primaryGlow.copy(alpha = 0.14f * clampedGlow),
                             Color.Transparent
                         ),
-                        startY = scanY - h * 0.06f,
-                        endY = scanY + h * 0.06f
+                        startY = scanY - h * 0.055f,
+                        endY = scanY + h * 0.055f
                     ),
-                    topLeft = Offset(0f, (scanY - h * 0.06f).coerceAtLeast(0f)),
-                    size = Size(w, h * 0.12f),
-                    blendMode = BlendMode.Screen
+                    topLeft = Offset(0f, (scanY - h * 0.055f).coerceAtLeast(0f)),
+                    size = Size(w, h * 0.11f)
                 )
 
-                // Fine permanent micro scanlines for authentic hologram texture
-                val step = 6.dp.toPx()
+                // Lightweight spaced scanlines for hologram feel without GPU lag
+                val step = 14.dp.toPx()
                 var y = 0f
                 while (y < h) {
                     drawLine(
-                        color = primaryGlow.copy(alpha = 0.045f * clampedGlow),
+                        color = primaryGlow.copy(alpha = 0.04f * clampedGlow),
                         start = Offset(0f, y),
                         end = Offset(w, y),
                         strokeWidth = 1f
@@ -599,7 +592,7 @@ private fun DrawScope.drawAudioHaloRing(
     glow: Float,
     isActive: Boolean
 ) {
-    val barCount = 56
+    val barCount = 36
     val stepAngle = (2f * PI / barCount).toFloat()
     for (i in 0 until barCount) {
         val angle = i * stepAngle
@@ -689,8 +682,7 @@ private fun DrawScope.drawReactiveEye(
                 radius = irisRadius * 1.6f
             ),
             radius = irisRadius * 1.6f,
-            center = pupilCenter,
-            blendMode = BlendMode.Screen
+            center = pupilCenter
         )
         // Bright crisp catchlight specular dot
         val catchOffset = if (isLeft) Offset(-irisRadius * 0.28f, -irisRadius * 0.3f) else Offset(irisRadius * 0.22f, -irisRadius * 0.3f)
@@ -729,15 +721,13 @@ private fun DrawScope.drawReactiveBrow(
 
     drawPath(
         path = browPath,
-        color = glowColor.copy(alpha = 0.38f),
-        style = Stroke(width = 3.6.dp.toPx(), cap = StrokeCap.Round),
-        blendMode = BlendMode.Screen
+        color = glowColor.copy(alpha = 0.36f),
+        style = Stroke(width = 3.6.dp.toPx(), cap = StrokeCap.Round)
     )
     drawPath(
         path = browPath,
         color = Color.White.copy(alpha = 0.28f),
-        style = Stroke(width = 1.2.dp.toPx(), cap = StrokeCap.Round),
-        blendMode = BlendMode.Screen
+        style = Stroke(width = 1.2.dp.toPx(), cap = StrokeCap.Round)
     )
 }
 
@@ -809,8 +799,7 @@ private fun DrawScope.drawReactiveMouth(
         drawPath(
             path = lowerLipPath,
             color = glowColor.copy(alpha = 0.72f * glow),
-            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
-            blendMode = BlendMode.Screen
+            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
         )
     } else if (smileIntensity > 0.15f) {
         // Warm luminous resting smile arc & lifted corners
@@ -826,8 +815,7 @@ private fun DrawScope.drawReactiveMouth(
         drawPath(
             path = smilePath,
             color = lerp(glowColor, secondaryColor, smileIntensity * 0.35f).copy(alpha = (0.28f + smileIntensity * 0.42f) * glow),
-            style = Stroke(width = 2.1.dp.toPx(), cap = StrokeCap.Round),
-            blendMode = BlendMode.Screen
+            style = Stroke(width = 2.1.dp.toPx(), cap = StrokeCap.Round)
         )
     }
 }

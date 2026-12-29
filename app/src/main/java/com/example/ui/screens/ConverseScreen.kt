@@ -2,7 +2,9 @@ package com.example.ui.screens
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -37,10 +39,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.RecordVoiceOver
@@ -89,6 +94,7 @@ import com.example.ui.AiTaskState
 import com.example.ui.components.EmotionPill
 import com.example.ui.components.GlassCard
 import com.example.ui.components.HolographicAvatar
+import com.example.ui.i18n.LocalElaraStrings
 import com.example.ui.theme.EmotionListeningTeal
 import com.example.ui.theme.ErrorSurface
 import com.example.ui.theme.GlassBorder
@@ -111,6 +117,7 @@ fun ConverseScreen(
     isListening: Boolean,
     isSpeaking: Boolean,
     partialText: String,
+    livePreviewTranslation: String,
     audioLevel: Float,
     speakingPulse: Int,
     statusBanner: String?,
@@ -126,6 +133,8 @@ fun ConverseScreen(
     onStopListening: () -> Unit,
     onStopSpeaking: () -> Unit,
     onSendText: (String) -> Unit,
+    onTranslateImageUri: (Uri) -> Unit,
+    onTranslateDocumentUri: (Uri) -> Unit,
     onSpeakTurn: (TranslationTurn, SpeechSpeed?) -> Unit,
     onBookmarkTurn: (TranslationTurn) -> Unit,
     onPracticeTurn: (TranslationTurn) -> Unit,
@@ -133,6 +142,7 @@ fun ConverseScreen(
     onDismissBanner: () -> Unit
 ) {
     val context = LocalContext.current
+    val strings = LocalElaraStrings.current
     var inputText by remember { mutableStateOf("") }
     var swapRotation by remember { mutableStateOf(0f) }
     val animatedSwap by animateFloatAsState(
@@ -149,15 +159,28 @@ fun ConverseScreen(
             onStartListening()
         }
     }
+    var showAttachMenu by remember { mutableStateOf(false) }
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) onTranslateImageUri(uri)
+    }
+    val docPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) onTranslateDocumentUri(uri)
+    }
 
     val sourceLang = findLanguage(settings.sourceLangCode)
     val targetLang = findLanguage(settings.targetLangCode)
-    val isThinking = aiState is AiTaskState.Thinking
+    val isThinking = aiState is AiTaskState.Thinking || aiState is AiTaskState.Streaming
+    val streamingPartial = (aiState as? AiTaskState.Streaming)?.partialTranslation
     val statusText = when {
-        isListening -> "Listening"
-        isThinking -> "Thinking"
-        isSpeaking -> "Speaking"
-        else -> emotion.displayLabel
+        isListening -> strings.statusListening
+        aiState is AiTaskState.Streaming -> strings.statusTranslating
+        aiState is AiTaskState.Thinking -> strings.statusThinking
+        isSpeaking -> strings.statusSpeaking
+        else -> emotion.displayLabel(strings.isSpanish)
     }
 
     Column(
@@ -182,7 +205,7 @@ fun ConverseScreen(
                     color = settings.holoTheme.primaryColor
                 )
                 Text(
-                    text = "${settings.coachTone.label} • ${if (settings.twoWayAutoDetect) "Two-Way Live" else "Voice Translator"}",
+                    text = "${settings.coachTone.localizedLabel(strings.isSpanish)} • ${if (settings.twoWayAutoDetect) strings.twoWayLive else strings.voiceTranslator}",
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary
                 )
@@ -313,7 +336,7 @@ fun ConverseScreen(
                         onClick = { onPreviewEmotion(mood) },
                         label = {
                             Text(
-                                text = mood.displayLabel,
+                                text = mood.displayLabel(strings.isSpanish),
                                 style = MaterialTheme.typography.labelSmall
                             )
                         },
@@ -346,7 +369,7 @@ fun ConverseScreen(
                 onClick = onToggleTwoWay,
                 label = {
                     Text(
-                        text = if (settings.twoWayAutoDetect) "Two-Way Live" else "One-Way",
+                        text = if (settings.twoWayAutoDetect) strings.twoWayLive else strings.oneWay,
                         style = MaterialTheme.typography.labelSmall
                     )
                 },
@@ -375,7 +398,7 @@ fun ConverseScreen(
                 },
                 label = {
                     Text(
-                        text = if (settings.autoSpeak) "Auto-Speak" else "Muted",
+                        text = if (settings.autoSpeak) strings.autoSpeak else strings.muted,
                         style = MaterialTheme.typography.labelSmall
                     )
                 },
@@ -404,7 +427,7 @@ fun ConverseScreen(
                             modifier = Modifier.size(14.dp)
                         )
                     },
-                    label = { Text("Stop", style = MaterialTheme.typography.labelSmall) },
+                    label = { Text(strings.stop, style = MaterialTheme.typography.labelSmall) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = StatusMissed.copy(alpha = 0.2f),
                         selectedLabelColor = StatusMissed,
@@ -415,7 +438,7 @@ fun ConverseScreen(
         }
 
         // Live partial transcript or error banner
-        AnimatedVisibility(visible = isListening && partialText.isNotBlank()) {
+        AnimatedVisibility(visible = isListening && (partialText.isNotBlank() || livePreviewTranslation.isNotBlank())) {
             GlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -423,12 +446,23 @@ fun ConverseScreen(
                 borderColor = EmotionListeningTeal.copy(alpha = 0.6f),
                 cornerRadius = 14
             ) {
-                Text(
-                    text = "\"$partialText\"",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
-                    color = EmotionListeningTeal,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                )
+                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    if (partialText.isNotBlank()) {
+                        Text(
+                            text = "\"$partialText\"",
+                            style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
+                            color = TextSecondary
+                        )
+                    }
+                    if (livePreviewTranslation.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = livePreviewTranslation,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = EmotionListeningTeal
+                        )
+                    }
+                }
             }
         }
 
@@ -480,13 +514,13 @@ fun ConverseScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Ready to translate together",
+                        text = strings.readyTitle,
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Tap the mic for hands-free ${sourceLang.name} ↔ ${targetLang.name} conversation, or tap my face to preview expressions.",
+                        text = strings.readySubtitle(sourceLang.nativeName, targetLang.nativeName),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -498,11 +532,7 @@ fun ConverseScreen(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
                     ) {
-                        listOf(
-                            "How do I ask for the bill politely?",
-                            "Nice to meet you — tell me about your day!",
-                            "Where is the nearest train station?"
-                        ).forEach { prompt ->
+                        strings.starterPrompts.forEach { prompt ->
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
                                 color = GlassSurface,
@@ -533,21 +563,45 @@ fun ConverseScreen(
                                 borderColor = emotion.primaryGlow.copy(alpha = 0.55f),
                                 cornerRadius = 18
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp),
-                                        strokeWidth = 2.dp,
-                                        color = emotion.primaryGlow
-                                    )
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Text(
-                                        text = "Elara is translating naturally...",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = TextSecondary
-                                    )
+                                if (!streamingPartial.isNullOrBlank()) {
+                                    Column(modifier = Modifier.padding(14.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(14.dp),
+                                                strokeWidth = 2.dp,
+                                                color = emotion.primaryGlow
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = strings.translatingLive,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = emotion.primaryGlow
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = streamingPartial,
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = TextPrimary
+                                        )
+                                    }
+                                } else {
+                                    Row(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            strokeWidth = 2.dp,
+                                            color = emotion.primaryGlow
+                                        )
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Text(
+                                            text = strings.translatingWithName(settings.customAiName),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = TextSecondary
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -571,8 +625,44 @@ fun ConverseScreen(
                 .fillMaxWidth()
                 .padding(top = 6.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            Box {
+                IconButton(
+                    onClick = { showAttachMenu = true },
+                    modifier = Modifier.testTag("attach_doc_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.AttachFile,
+                        contentDescription = "Translate photo or document",
+                        tint = settings.holoTheme.primaryColor
+                    )
+                }
+                DropdownMenu(
+                    expanded = showAttachMenu,
+                    onDismissRequest = { showAttachMenu = false },
+                    containerColor = GlassSurfaceElevated
+                ) {
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Filled.Image, null, tint = HoloCyan) },
+                        text = { Text(strings.attachPhoto, color = TextPrimary) },
+                        onClick = {
+                            showAttachMenu = false
+                            photoPickerLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }
+                    )
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Filled.Description, null, tint = EmotionListeningTeal) },
+                        text = { Text(strings.attachDoc, color = TextPrimary) },
+                        onClick = {
+                            showAttachMenu = false
+                            docPickerLauncher.launch(arrayOf("application/pdf", "text/plain"))
+                        }
+                    )
+                }
+            }
             OutlinedTextField(
                 value = inputText,
                 onValueChange = { inputText = it },
@@ -581,7 +671,7 @@ fun ConverseScreen(
                     .testTag("translate_input"),
                 placeholder = {
                     Text(
-                        text = if (isListening) "Listening..." else "Say or type anything...",
+                        text = if (isListening) strings.listeningPlaceholder else strings.inputPlaceholder,
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextTertiary,
                         maxLines = 1,

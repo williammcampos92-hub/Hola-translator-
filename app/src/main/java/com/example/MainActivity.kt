@@ -30,6 +30,7 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,8 +41,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.model.AppTab
 import com.example.model.AvatarEmotion
+import com.example.model.SpeechSpeed
 import com.example.ui.ElaraViewModel
 import com.example.ui.components.HoloChamberBackground
+import com.example.ui.i18n.LocalElaraStrings
+import com.example.ui.i18n.stringsFor
 import com.example.ui.screens.CoachingStudioScreen
 import com.example.ui.screens.ConverseScreen
 import com.example.ui.screens.LessonsScreen
@@ -87,9 +91,11 @@ fun ElaraApp(viewModel: ElaraViewModel = viewModel()) {
 
     val isListening by viewModel.isListening.collectAsStateWithLifecycle()
     val partialText by viewModel.partialSpeechText.collectAsStateWithLifecycle()
+    val livePreviewTranslation by viewModel.livePreviewTranslation.collectAsStateWithLifecycle()
     val audioLevel by viewModel.audioLevel.collectAsStateWithLifecycle()
     val isSpeaking by viewModel.isSpeaking.collectAsStateWithLifecycle()
     val speakingPulse by viewModel.speakingPulse.collectAsStateWithLifecycle()
+    val offlineModelStatus by viewModel.offlineModelStatus.collectAsStateWithLifecycle()
 
     val themeAccent = settings.holoTheme.primaryColor
     val chamberAccent = if (activeEmotion == AvatarEmotion.SERENE) themeAccent else activeEmotion.primaryGlow
@@ -99,6 +105,9 @@ fun ElaraApp(viewModel: ElaraViewModel = viewModel()) {
         Triple(AppTab.PHRASEBOOK, Icons.Filled.Bookmarks, Icons.Outlined.Bookmarks)
     )
 
+    val strings = stringsFor(settings.appLanguage)
+
+    CompositionLocalProvider(LocalElaraStrings provides strings) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
 
@@ -120,10 +129,10 @@ fun ElaraApp(viewModel: ElaraViewModel = viewModel()) {
                                     icon = {
                                         Icon(
                                             imageVector = if (selected) filledIcon else outlinedIcon,
-                                            contentDescription = tab.label
+                                            contentDescription = strings.tabLabel(tab)
                                         )
                                     },
-                                    label = { Text(tab.label) },
+                                    label = { Text(strings.tabLabel(tab)) },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = VoidBlack,
                                         selectedTextColor = themeAccent,
@@ -156,10 +165,10 @@ fun ElaraApp(viewModel: ElaraViewModel = viewModel()) {
                                     icon = {
                                         Icon(
                                             imageVector = if (selected) filledIcon else outlinedIcon,
-                                            contentDescription = tab.label
+                                            contentDescription = strings.tabLabel(tab)
                                         )
                                     },
-                                    label = { Text(tab.label) },
+                                    label = { Text(strings.tabLabel(tab)) },
                                     colors = NavigationRailItemDefaults.colors(
                                         selectedIconColor = VoidBlack,
                                         selectedTextColor = themeAccent,
@@ -210,6 +219,7 @@ fun ElaraApp(viewModel: ElaraViewModel = viewModel()) {
                                     isListening = isListening,
                                     isSpeaking = isSpeaking,
                                     partialText = partialText,
+                                    livePreviewTranslation = livePreviewTranslation,
                                     audioLevel = audioLevel,
                                     speakingPulse = speakingPulse,
                                     statusBanner = statusBanner,
@@ -225,6 +235,8 @@ fun ElaraApp(viewModel: ElaraViewModel = viewModel()) {
                                     onStopListening = viewModel::stopListening,
                                     onStopSpeaking = viewModel::stopSpeaking,
                                     onSendText = viewModel::translateText,
+                                    onTranslateImageUri = viewModel::translateImageUri,
+                                    onTranslateDocumentUri = viewModel::translateDocumentUri,
                                     onSpeakTurn = { turn, speed ->
                                         viewModel.speakText(turn.translatedText, turn.targetLanguage, speed)
                                     },
@@ -249,6 +261,9 @@ fun ElaraApp(viewModel: ElaraViewModel = viewModel()) {
                                     isGeneratingLesson = isGeneratingLesson,
                                     statusBanner = statusBanner,
                                     onOpenLesson = viewModel::openLesson,
+                                    onSpeakSample = { text, langCode ->
+                                        viewModel.speakText(text, langCode, SpeechSpeed.NORMAL)
+                                    },
                                     onCreateCustomLesson = viewModel::generateCustomLesson,
                                     onPracticeWeakSound = { weak ->
                                         viewModel.practiceCustomPhrase(
@@ -295,7 +310,9 @@ fun ElaraApp(viewModel: ElaraViewModel = viewModel()) {
     if (showSettings) {
         SettingsSheet(
             settings = settings,
+            offlineModelStatus = offlineModelStatus,
             onDismiss = { viewModel.setSettingsVisible(false) },
+            onSelectAppLanguage = viewModel::setAppLanguage,
             onAiNameChange = viewModel::setCustomAiName,
             onSelectCoachTone = viewModel::setCoachTone,
             onSelectHoloTheme = viewModel::setHoloTheme,
@@ -303,7 +320,10 @@ fun ElaraApp(viewModel: ElaraViewModel = viewModel()) {
             onSelectSpeed = viewModel::setSpeechSpeed,
             onToggleAutoSpeak = viewModel::toggleAutoSpeak,
             onToggleTwoWay = viewModel::toggleTwoWayAutoDetect,
+            onToggleHybrid = viewModel::toggleHybridMode,
+            onDownloadOfflinePack = viewModel::downloadOfflinePackNow,
             onGlowChange = viewModel::setGlowIntensity
         )
+    }
     }
 }
