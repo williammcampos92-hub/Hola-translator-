@@ -8,6 +8,9 @@ import com.example.ui.theme.EmotionListeningTeal
 import com.example.ui.theme.EmotionProudEmerald
 import com.example.ui.theme.EmotionThinkingViolet
 import com.example.ui.theme.HoloCyan
+import com.example.ui.theme.ViceAqua
+import com.example.ui.theme.ViceCoral
+import com.example.ui.theme.ViceMagenta
 import java.util.Locale
 
 enum class AppTab(val label: String) {
@@ -289,17 +292,24 @@ enum class CoachTone(val label: String, val instruction: String) {
     } else label
 }
 
-enum class HoloThemePreset(val label: String, val primaryColor: Color) {
-    CYAN("Cyan", HoloCyan),
-    AURORA("Aurora", EmotionProudEmerald),
-    VIOLET("Violet", EmotionThinkingViolet),
-    GOLD("Solar", EmotionHappyGold);
+enum class HoloThemePreset(
+    val label: String,
+    val primaryColor: Color,
+    val secondaryColor: Color = primaryColor,
+    val accentGlowColor: Color = primaryColor
+) {
+    CYAN("Cyan", HoloCyan, Color(0xFF2B8CFF), EmotionListeningTeal),
+    AURORA("Aurora", EmotionProudEmerald, Color(0xFF00D4B4), HoloCyan),
+    VIOLET("Violet", EmotionThinkingViolet, Color(0xFF5D7CFF), Color(0xFFC38FFF)),
+    GOLD("Solar", EmotionHappyGold, EmotionGentleCoral, Color(0xFFFFF0A8)),
+    VICE_SUNSET("Vice Sunset", ViceMagenta, ViceCoral, ViceAqua);
 
     fun localizedLabel(isSpanish: Boolean): String = if (isSpanish) when (this) {
         CYAN -> "Cian"
         AURORA -> "Aurora"
         VIOLET -> "Violeta"
         GOLD -> "Solar"
+        VICE_SUNSET -> "Vice"
     } else label
 }
 
@@ -320,5 +330,7 @@ data class UserSettings(
     val coachTone: CoachTone = CoachTone.ENCOURAGING,
     val holoTheme: HoloThemePreset = HoloThemePreset.CYAN,
     val hybridMode: Boolean = true,
-    val appLanguage: AppLanguage = AppLanguage.ES
+    val appLanguage: AppLanguage = AppLanguage.ES,
+    val teacherAvatar: TeacherAvatar = TeacherAvatar.ELARA,
+    val avatarStyle: AvatarStyle = AvatarStyle.REALISTIC
 )

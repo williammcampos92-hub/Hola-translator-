@@ -58,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -69,7 +70,9 @@ import com.example.data.LessonLevelTier
 import com.example.data.LessonProgressEntity
 import com.example.data.LessonSpanishOverlay
 import com.example.data.SpanishLessonCatalog
+import com.example.model.AvatarStyle
 import com.example.model.LessonItem
+import com.example.model.TeacherAvatar
 import com.example.model.WeakSoundSummary
 import com.example.ui.components.AdvancedMasteryCard
 import com.example.ui.components.CognatesBridgeCard
@@ -93,6 +96,8 @@ import com.example.ui.theme.VoidBlack
 fun LessonsScreen(
     aiName: String,
     accentColor: Color,
+    teacherAvatarRes: Int = R.drawable.img_real_elara,
+    avatarStyle: AvatarStyle = AvatarStyle.REALISTIC,
     customLessons: List<LessonItem>,
     progressMap: Map<String, LessonProgressEntity>,
     weakSounds: List<WeakSoundSummary>,
@@ -107,13 +112,17 @@ fun LessonsScreen(
     val strings = LocalElaraStrings.current
     var showCreateDialog by remember { mutableStateOf(false) }
     var customTopic by remember { mutableStateOf("") }
-    // "en" = English classes, "es" = Spanish classes
+    // "en" = English classes (Jason), "es" = Spanish classes (Lucía)
     var courseLanguage by remember { mutableStateOf("en") }
     // 0 = All, 1 = Beginner, 2 = Mid, 3 = Advanced
     var selectedTrackFilter by remember { mutableStateOf(0) }
     var selectedCreateTier by remember { mutableStateOf(LessonLevelTier.INTERMEDIATE) }
+    val curriculumCoach = TeacherAvatar.forCurriculum(courseLanguage)
+    val coachPortraitRes = curriculumCoach.drawableFor(avatarStyle)
+    val coachLandmarks = curriculumCoach.landmarksFor(avatarStyle)
+    val coachDisplayName = curriculumCoach.defaultName
     val previewPainter = if (LocalInspectionMode.current) {
-        painterResource(R.drawable.img_elara_portrait)
+        painterResource(coachPortraitRes)
     } else {
         null
     }
@@ -135,12 +144,16 @@ fun LessonsScreen(
         ) {
             Column {
                 Text(
-                    text = strings.lessonsTitle,
+                    text = if (courseLanguage == "es") {
+                        if (strings.isSpanish) "Clases de Español" else "Spanish Classes"
+                    } else {
+                        strings.lessonsTitle
+                    },
                     style = MaterialTheme.typography.headlineSmall,
                     color = TextPrimary
                 )
                 Text(
-                    text = strings.lessonsSubtitle(aiName),
+                    text = "${strings.lessonsSubtitle(coachDisplayName)} • ${curriculumCoach.localizedRole(strings.isSpanish)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = accentColor
                 )
@@ -259,15 +272,30 @@ fun LessonsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        AsyncImage(
-                            model = R.drawable.img_elara_portrait,
-                            contentDescription = "$aiName coach portrait",
-                            placeholder = previewPainter,
-                            error = previewPainter,
+                        Box(
                             modifier = Modifier
                                 .size(60.dp)
                                 .clip(CircleShape)
-                        )
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer {
+                                        scaleX = coachLandmarks.portraitScale
+                                        scaleY = coachLandmarks.portraitScale
+                                        translationY = size.height * coachLandmarks.portraitOffsetY
+                                    }
+                            ) {
+                                AsyncImage(
+                                    model = coachPortraitRes,
+                                    contentDescription = "$coachDisplayName coach portrait",
+                                    placeholder = previewPainter,
+                                    error = previewPainter,
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = strings.customRoleplayTitle,
@@ -275,7 +303,7 @@ fun LessonsScreen(
                                 color = TextPrimary
                             )
                             Text(
-                                text = strings.customRoleplayDesc(aiName),
+                                text = strings.customRoleplayDesc(coachDisplayName),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary
                             )
@@ -463,14 +491,14 @@ fun LessonsScreen(
                 when (selectedTrackFilter) {
                     1 -> SpanishLessonCatalog.tracks.filter { it.id == "es_beginner" }
                     2 -> SpanishLessonCatalog.tracks.filter { it.id == "es_mid" }
-                    3 -> SpanishLessonCatalog.tracks.filter { it.id == "es_advanced" }
+                    3 -> SpanishLessonCatalog.tracks.filter { it.id in setOf("es_advanced", "es_native") }
                     else -> SpanishLessonCatalog.tracks
                 }
             } else {
                 when (selectedTrackFilter) {
                     1 -> LessonCatalog.tracks.filter { it.id in setOf("vowels", "launchpad", "everyday") }
                     2 -> LessonCatalog.tracks.filter { it.id in setOf("sounds", "travel", "slang") }
-                    3 -> LessonCatalog.tracks.filter { it.id in setOf("mastery", "career") }
+                    3 -> LessonCatalog.tracks.filter { it.id in setOf("mastery", "en_native", "career") }
                     else -> LessonCatalog.tracks
                 }
             }
@@ -529,7 +557,7 @@ fun LessonsScreen(
     if (showCreateDialog) {
         AlertDialog(
             onDismissRequest = { showCreateDialog = false },
-            containerColor = ChamberNavy,
+            containerColor = MaterialTheme.colorScheme.surface,
             title = {
                 Text(
                     text = strings.dialogCreateTitle,
@@ -540,7 +568,7 @@ fun LessonsScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = strings.dialogCreateBody(aiName),
+                        text = strings.dialogCreateBody(coachDisplayName),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )

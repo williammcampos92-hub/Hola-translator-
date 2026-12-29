@@ -155,6 +155,81 @@ object LessonCatalog {
             )
         ),
         LessonTrack(
+            id = "en_native",
+            title = "Deeper English (For English Speakers)",
+            description = "Sharpen vocabulary precision, classic usage traps, concision & rhetorical craft",
+            iconKey = "mastery",
+            accentHex = 0xFF7CE8FF,
+            lessons = listOf(
+                LessonItem(
+                    id = "enn_usage",
+                    trackId = "en_native",
+                    title = "Precision & Usage Traps",
+                    subtitle = "Fewer/less, imply/infer, affect/effect & more",
+                    level = "Native+",
+                    phrases = listOf(
+                        LessonPhrase(
+                            id = "enn_u1",
+                            text = "Your presentation implied a delay, though I inferred we still have fewer blockers.",
+                            stressDisplay = "Your presentation im-PLIED a de-LAY, though I in-FERRED we still have FEW-er blockers.",
+                            phoneticGuide = "yur prez-un-TAY-shun im-PLYDE uh dee-LAY, thoh eye in-FURD wee stil hav FYOO-ur BLAH-kurz",
+                            mouthTip = "Speakers 'imply' (hint); listeners 'infer' (deduce). Use 'fewer' for countable items (blockers) and 'less' for uncountable amounts (time).",
+                            focusSound = "Imply vs. Infer"
+                        ),
+                        LessonPhrase(
+                            id = "enn_u2",
+                            text = "The policy change had an immediate effect, though it did not adversely affect morale.",
+                            stressDisplay = "The PO-li-cy change had an im-ME-di-ate ef-FECT, though it didn't af-FECT mo-RALE.",
+                            phoneticGuide = "thuh PAH-luh-see chaynj had an ih-MEE-dee-it ih-FEKT, thoh it did naht uh-FEKT muh-RAL",
+                            mouthTip = "Usually 'effect' is a noun (the result) and 'affect' is a verb (to influence). Notice the clean stress shift on 'mo-RALE'.",
+                            focusSound = "Affect vs. Effect"
+                        ),
+                        LessonPhrase(
+                            id = "enn_u3",
+                            text = "I am bemused by the sheer enormity of the oversight, not merely amused by it.",
+                            stressDisplay = "I'm be-MUSED by the sheer e-NOR-mi-ty of the O-ver-sight, not just a-MUSED by it.",
+                            phoneticGuide = "eyem bee-MYOOZD by thuh sheer ih-NOR-muh-tee uv thee OH-vur-syte, naht just uh-MYOOZD",
+                            mouthTip = "'Bemused' means bewildered/confused (not amused). Traditionally 'enormity' means a grave wrong or outrageousness — crisp precision for formal prose.",
+                            focusSound = "Exact Meaning"
+                        )
+                    )
+                ),
+                LessonItem(
+                    id = "enn_concise",
+                    trackId = "en_native",
+                    title = "Cut Redundancy & Tighten Prose",
+                    subtitle = "Replace bloated habits with razor-sharp phrasing",
+                    level = "Style",
+                    phrases = listOf(
+                        LessonPhrase(
+                            id = "enn_c1",
+                            text = "We should collaborate on the essentials rather than repeat past mistakes.",
+                            stressDisplay = "We should col-LA-bo-rate on the es-SEN-tials ra-ther than re-PEAT past mis-TAKES.",
+                            phoneticGuide = "wee shud kuh-LAB-uh-rayt ahn thee ih-SEN-shulz RATH-ur than ree-PEET past mis-TAYKS",
+                            mouthTip = "Trim redundancies: say 'collaborate' (not 'collaborate together'), 'essentials' (not 'essential basics'), and 'past' only when needed.",
+                            focusSound = "Tight Concision"
+                        ),
+                        LessonPhrase(
+                            id = "enn_c2",
+                            text = "Every decision carries risk, so I will reply by noon with our final plan.",
+                            stressDisplay = "EV-ery de-CI-sion CAR-ries risk, so I'll re-PLY by NOON with our FI-nal plan.",
+                            phoneticGuide = "EV-ree dee-SIZH-un KAIR-eez risk, soh eyel ree-PLY by NOON with owr FY-nul plan",
+                            mouthTip = "Swap 'each and every' for 'every', 'revert back' for 'reply', and 'final outcome' for 'plan'. Tight phrasing sounds instantly senior.",
+                            focusSound = "Active Clarity"
+                        ),
+                        LessonPhrase(
+                            id = "enn_c3",
+                            text = "Regardless of the pushback, let us stay focused on measurable outcomes.",
+                            stressDisplay = "Re-GARD-less of the PUSH-back, let's stay FO-cused on MEA-su-ra-ble OUT-comes.",
+                            phoneticGuide = "ree-GARD-lis uv thuh PUSH-bak, lets stay FOH-kust ahn MEZH-ur-uh-bul OWT-kumz",
+                            mouthTip = "Always use 'regardless' (never 'irregardless'). Pause right at the comma to let your closing phrase carry weight.",
+                            focusSound = "Editorial Polish"
+                        )
+                    )
+                )
+            )
+        ),
+        LessonTrack(
             id = "everyday",
             title = "Everyday Fluency",
             description = "Sound warm, natural, and effortless in daily conversations",

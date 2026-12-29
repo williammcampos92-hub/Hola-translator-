@@ -301,6 +301,8 @@ fun ConverseScreen(
                 glowIntensity = settings.glowIntensity,
                 baseGlowOverride = settings.holoTheme.primaryColor,
                 avatarSize = avatarTargetSize,
+                avatar = settings.teacherAvatar,
+                avatarStyle = settings.avatarStyle,
                 modifier = Modifier.testTag("elara_avatar"),
                 onTap = {
                     onAvatarTap()

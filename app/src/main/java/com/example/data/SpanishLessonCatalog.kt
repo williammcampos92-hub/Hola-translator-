@@ -135,6 +135,83 @@ object SpanishLessonCatalog {
                     )
                 )
             )
+        ),
+        LessonTrack(
+            id = "es_native",
+            title = "Más Español (Para Hispanohablantes)",
+            description = "Precisión léxica, queísmo/dequeísmo, errores frecuentes y oratoria culta",
+            iconKey = "mastery",
+            accentHex = 0xFFFFD873,
+            lessons = listOf(
+                LessonItem(
+                    id = "esn_precision",
+                    trackId = "es_native",
+                    title = "Precisión y Errores Frecuentes",
+                    subtitle = "Hubo, con base en, sino/si no y dequeísmo",
+                    level = "Nativo+",
+                    targetLanguageCode = "es",
+                    phrases = listOf(
+                        LessonPhrase(
+                            id = "esn_p1",
+                            text = "Hubo varios cambios importantes, pero pienso que el plan sigue firme.",
+                            stressDisplay = "HU-bo VA-rios CAM-bios, pe-ro PIEN-so que el plan SI-gue fir-me.",
+                            phoneticGuide = "OO-boh VAH-ryohs KAHM-byohs, PEH-roh PYEHN-soh keh ehl plahn SEE-geh FEER-meh",
+                            mouthTip = "Usa siempre 'hubo' en singular (nunca 'hubieron' para existencia). Evita el dequeísmo: es 'pienso que', no 'pienso de que'.",
+                            focusSound = "Hubo y Dequeísmo"
+                        ),
+                        LessonPhrase(
+                            id = "esn_p2",
+                            text = "Con base en los resultados, me acuerdo de que ya habíamos previsto esto.",
+                            stressDisplay = "Con BA-se en los re-sul-TA-dos, me a-CUER-do DE que ya lo pre-VI-mos.",
+                            phoneticGuide = "kohn BAH-seh ehn lohs reh-sool-TAH-dohs, meh ah-KWEHR-doh deh keh yah loh preh-VEE-mohs",
+                            mouthTip = "Prefiere 'con base en' sobre 'en base a'. Evita el queísmo: 'acordarse DE algo' siempre lleva 'de'.",
+                            focusSound = "Queísmo Correcto"
+                        ),
+                        LessonPhrase(
+                            id = "esn_p3",
+                            text = "No se trata de hablar más rápido, sino de elegir la palabra exacta.",
+                            stressDisplay = "No se TRA-ta de ha-BLAR más RÁ-pi-do, SI-no de e-le-GIR la pa-LA-bra e-XAC-ta.",
+                            phoneticGuide = "noh seh TRAH-tah deh ah-BLAHR mahs RAH-pee-doh, SEE-noh deh eh-leh-HEER lah pah-LAH-brah ehk-SAHK-tah",
+                            mouthTip = "'Sino' (junto) contrasta ideas; 'si no' (separado) es condición. Pronuncia clara la 'x' suave de 'exacta'.",
+                            focusSound = "Sino vs. Si no"
+                        )
+                    )
+                ),
+                LessonItem(
+                    id = "esn_rhetoric",
+                    trackId = "es_native",
+                    title = "Estilo Culto y Riqueza Léxica",
+                    subtitle = "Sustituye comodines por verbos precisos y cadencia",
+                    level = "Oratoria",
+                    targetLanguageCode = "es",
+                    phrases = listOf(
+                        LessonPhrase(
+                            id = "esn_r1",
+                            text = "Conviene puntualizar el alcance antes de asumir compromisos innecesarios.",
+                            stressDisplay = "Con-VIE-ne pun-tua-li-ZAR el al-CAN-ce AN-tes de a-su-MIR com-pro-MI-sos.",
+                            phoneticGuide = "kohn-VYEH-neh poon-twah-lee-SAHR ehl ahl-KAHN-seh AHN-tehs deh ah-soo-MEER kohm-proh-MEE-sohs",
+                            mouthTip = "Reemplaza verbos comodín ('hacer', 'poner', 'cosa') por 'puntualizar', 'asumir' y 'alcance' para elevar tu registro profesional.",
+                            focusSound = "Léxico Preciso"
+                        ),
+                        LessonPhrase(
+                            id = "esn_r2",
+                            text = "Lejos de debilitar la propuesta, este matiz la vuelve aún más convincente.",
+                            stressDisplay = "LE-jos de de-bi-li-TAR la pro-PUES-ta, es-te ma-TIZ la vuel-ve con-vin-CEN-te.",
+                            phoneticGuide = "LEH-hohs deh deh-bee-lee-TAHR lah proh-PWEHS-tah, ehs-teh mah-TEES lah BWEHL-veh kohn-veen-SEHN-teh",
+                            mouthTip = "'Lejos de + infinitivo' es un conector elegante y persuasivo; marca una pausa breve tras 'propuesta'.",
+                            focusSound = "Cadencia Formal"
+                        ),
+                        LessonPhrase(
+                            id = "esn_r3",
+                            text = "En definitiva, la claridad persuade más que cualquier exceso de retórica.",
+                            stressDisplay = "En de-fi-ni-TI-va, la cla-ri-DAD per-SUA-de más que el ex-CE-so.",
+                            phoneticGuide = "ehn deh-fee-nee-TEE-vah, lah klah-ree-DAHD pehr-SWAH-deh mahs keh ehl ehk-SEH-soh",
+                            mouthTip = "Sustituye muletillas ('o sea', 'este', 'básicamente') por una pausa silenciosa de medio segundo antes de concluir.",
+                            focusSound = "Oratoria Limpia"
+                        )
+                    )
+                )
+            )
         )
     )
 

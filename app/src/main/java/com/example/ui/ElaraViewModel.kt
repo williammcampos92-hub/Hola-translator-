@@ -29,9 +29,11 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.example.model.AppLanguage
 import com.example.model.AppTab
 import com.example.model.AvatarEmotion
+import com.example.model.AvatarStyle
 import com.example.model.CoachTone
 import com.example.model.HoloThemePreset
 import com.example.model.LessonItem
+import com.example.model.TeacherAvatar
 import com.example.model.LessonPhrase
 import com.example.model.PronunciationEvaluation
 import com.example.model.SpeechSpeed
@@ -399,6 +401,20 @@ class ElaraViewModel(
         viewModelScope.launch { preferences.updateAppLanguage(language) }
     }
 
+    fun setTeacherAvatar(avatar: TeacherAvatar) {
+        viewModelScope.launch {
+            val currentName = settings.value.customAiName.trim()
+            preferences.updateTeacherAvatar(avatar)
+            if (currentName.isEmpty() || currentName.lowercase() in TeacherAvatar.defaultNames) {
+                preferences.updateCustomAiName(avatar.defaultName)
+            }
+        }
+    }
+
+    fun setAvatarStyle(style: AvatarStyle) {
+        viewModelScope.launch { preferences.updateAvatarStyle(style) }
+    }
+
     fun toggleHybridMode() {
         viewModelScope.launch {
             val next = !settings.value.hybridMode
@@ -447,11 +463,19 @@ class ElaraViewModel(
     fun speakText(text: String, languageCode: String? = null, speedOverride: SpeechSpeed? = null) {
         val current = settings.value
         val speed = speedOverride ?: current.speechSpeed
+        val activeLesson = _coachingSession.value?.lesson
+        val voiceAvatar = if (activeLesson != null) {
+            TeacherAvatar.forCurriculum(activeLesson.targetLanguageCode)
+        } else {
+            current.teacherAvatar
+        }
         speechController.speak(
             text = text,
             languageCode = languageCode,
             accent = current.voiceAccent,
-            rate = speed.rate
+            rate = speed.rate,
+            pitch = voiceAvatar.defaultPitch,
+            preferMaleVoice = voiceAvatar.isMale
         )
     }
 

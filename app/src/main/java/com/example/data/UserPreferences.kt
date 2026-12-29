@@ -7,9 +7,11 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.model.AppLanguage
+import com.example.model.AvatarStyle
 import com.example.model.CoachTone
 import com.example.model.HoloThemePreset
 import com.example.model.SpeechSpeed
+import com.example.model.TeacherAvatar
 import com.example.model.UserSettings
 import com.example.model.VoiceAccent
 import kotlinx.coroutines.flow.Flow
@@ -32,6 +34,8 @@ class UserPreferences(private val context: Context) {
         val HOLO_THEME = stringPreferencesKey("holo_theme")
         val HYBRID_MODE = booleanPreferencesKey("hybrid_mode")
         val APP_LANG = stringPreferencesKey("app_language")
+        val TEACHER_AVATAR = stringPreferencesKey("teacher_avatar")
+        val AVATAR_STYLE = stringPreferencesKey("avatar_style")
     }
 
     val settingsFlow: Flow<UserSettings> = context.elaraDataStore.data.map { prefs ->
@@ -41,6 +45,8 @@ class UserPreferences(private val context: Context) {
         val themeName = prefs[Keys.HOLO_THEME] ?: HoloThemePreset.CYAN.name
         val defaultAppLang = AppLanguage.ES
         val appLangName = prefs[Keys.APP_LANG] ?: defaultAppLang.name
+        val avatarName = prefs[Keys.TEACHER_AVATAR] ?: TeacherAvatar.ELARA.name
+        val styleName = prefs[Keys.AVATAR_STYLE] ?: AvatarStyle.REALISTIC.name
         UserSettings(
             sourceLangCode = prefs[Keys.SOURCE_LANG] ?: "es",
             targetLangCode = prefs[Keys.TARGET_LANG] ?: "en",
@@ -53,7 +59,9 @@ class UserPreferences(private val context: Context) {
             coachTone = runCatching { CoachTone.valueOf(toneName) }.getOrDefault(CoachTone.ENCOURAGING),
             holoTheme = runCatching { HoloThemePreset.valueOf(themeName) }.getOrDefault(HoloThemePreset.CYAN),
             hybridMode = prefs[Keys.HYBRID_MODE] ?: true,
-            appLanguage = runCatching { AppLanguage.valueOf(appLangName) }.getOrDefault(defaultAppLang)
+            appLanguage = runCatching { AppLanguage.valueOf(appLangName) }.getOrDefault(defaultAppLang),
+            teacherAvatar = runCatching { TeacherAvatar.valueOf(avatarName) }.getOrDefault(TeacherAvatar.ELARA),
+            avatarStyle = runCatching { AvatarStyle.valueOf(styleName) }.getOrDefault(AvatarStyle.REALISTIC)
         )
     }
 
@@ -102,5 +110,13 @@ class UserPreferences(private val context: Context) {
 
     suspend fun updateAppLanguage(language: AppLanguage) {
         context.elaraDataStore.edit { it[Keys.APP_LANG] = language.name }
+    }
+
+    suspend fun updateTeacherAvatar(avatar: TeacherAvatar) {
+        context.elaraDataStore.edit { it[Keys.TEACHER_AVATAR] = avatar.name }
+    }
+
+    suspend fun updateAvatarStyle(style: AvatarStyle) {
+        context.elaraDataStore.edit { it[Keys.AVATAR_STYLE] = style.name }
     }
 }

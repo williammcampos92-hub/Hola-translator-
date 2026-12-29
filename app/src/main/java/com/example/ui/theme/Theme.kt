@@ -7,6 +7,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
+import com.example.model.HoloThemePreset
+
 private val ElaraDarkColorScheme = darkColorScheme(
     primary = HoloCyan,
     onPrimary = VoidBlack,
@@ -32,6 +34,31 @@ private val ElaraDarkColorScheme = darkColorScheme(
     onErrorContainer = TextPrimary
 )
 
+private val ViceSunsetColorScheme = darkColorScheme(
+    primary = ViceMagenta,
+    onPrimary = VoidBlack,
+    primaryContainer = ViceHorizonPlum,
+    onPrimaryContainer = TextPrimary,
+    secondary = ViceCoral,
+    onSecondary = VoidBlack,
+    secondaryContainer = ViceNightSurface,
+    onSecondaryContainer = TextPrimary,
+    tertiary = ViceAqua,
+    onTertiary = VoidBlack,
+    background = ViceDeepViolet,
+    onBackground = TextPrimary,
+    surface = ViceNightSurface,
+    onSurface = TextPrimary,
+    surfaceVariant = ViceGlassElevated,
+    onSurfaceVariant = TextSecondary,
+    outline = ViceOutline,
+    outlineVariant = ViceOutlineSubtle,
+    error = StatusMissed,
+    onError = VoidBlack,
+    errorContainer = ErrorSurface,
+    onErrorContainer = TextPrimary
+)
+
 val ElaraShapes = Shapes(
     small = RoundedCornerShape(10.dp),
     medium = RoundedCornerShape(16.dp),
@@ -40,9 +67,20 @@ val ElaraShapes = Shapes(
 )
 
 @Composable
-fun ElaraTheme(content: @Composable () -> Unit) {
+fun ElaraTheme(
+    themePreset: HoloThemePreset = HoloThemePreset.CYAN,
+    content: @Composable () -> Unit
+) {
+    val scheme = when (themePreset) {
+        HoloThemePreset.VICE_SUNSET -> ViceSunsetColorScheme
+        else -> ElaraDarkColorScheme.copy(
+            primary = themePreset.primaryColor,
+            secondary = themePreset.secondaryColor,
+            tertiary = themePreset.accentGlowColor
+        )
+    }
     MaterialTheme(
-        colorScheme = ElaraDarkColorScheme,
+        colorScheme = scheme,
         typography = ElaraTypography,
         shapes = ElaraShapes,
         content = content

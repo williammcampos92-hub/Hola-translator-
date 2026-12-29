@@ -54,20 +54,14 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.model.AvatarEmotion
+import com.example.model.AvatarStyle
+import com.example.model.TeacherAvatar
 import com.example.ui.theme.HoloPortraitBg
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
-
-// Exact normalized coordinates measured from img_elara_portrait.jpg (1024x1024)
-private const val LEFT_EYE_X = 0.423f
-private const val LEFT_EYE_Y = 0.459f
-private const val RIGHT_EYE_X = 0.586f
-private const val RIGHT_EYE_Y = 0.461f
-private const val MOUTH_X = 0.502f
-private const val MOUTH_Y = 0.604f
 
 private data class HoloParticle(
     val angleOffset: Float,
@@ -88,9 +82,15 @@ fun HolographicAvatar(
     glowIntensity: Float = 0.85f,
     baseGlowOverride: Color? = null,
     avatarSize: Dp = 250.dp,
+    avatar: TeacherAvatar = TeacherAvatar.ELARA,
+    avatarStyle: AvatarStyle = AvatarStyle.REALISTIC,
     modifier: Modifier = Modifier,
     onTap: (() -> Unit)? = null
 ) {
+    val isRealistic = avatarStyle == AvatarStyle.REALISTIC
+    val portraitRes = avatar.drawableFor(avatarStyle)
+    val landmarks = avatar.landmarksFor(avatarStyle)
+
     // Organic blink state machine with occasional double-blinks
     var blinkTarget by remember { mutableFloatStateOf(0f) }
     var tapSmileBoost by remember { mutableStateOf(false) }
@@ -98,6 +98,7 @@ fun HolographicAvatar(
     var mouthWidthFactor by remember { mutableFloatStateOf(1f) }
     var gazeXTarget by remember { mutableFloatStateOf(0f) }
     var gazeYTarget by remember { mutableFloatStateOf(0f) }
+    var listenNodTarget by remember { mutableFloatStateOf(0f) }
     var tapTick by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
@@ -137,6 +138,22 @@ fun HolographicAvatar(
         }
     }
 
+    // Subtle organic listening nods so the teacher looks engaged while you speak
+    LaunchedEffect(isListening) {
+        if (isListening) {
+            while (isListening) {
+                delay(Random.nextLong(1400L, 2600L))
+                listenNodTarget = 3.2f
+                delay(240L)
+                listenNodTarget = -0.6f
+                delay(220L)
+                listenNodTarget = 0f
+            }
+        } else {
+            listenNodTarget = 0f
+        }
+    }
+
     // Tap smile burst
     LaunchedEffect(tapTick) {
         if (tapTick > 0) {
@@ -153,11 +170,11 @@ fun HolographicAvatar(
                 // Viseme-inspired open & width rhythm
                 val phase = Random.nextInt(5)
                 when (phase) {
-                    0 -> { mouthOpenTarget = 0.92f; mouthWidthFactor = 0.96f } // AA
-                    1 -> { mouthOpenTarget = 0.56f; mouthWidthFactor = 1.12f } // EE
-                    2 -> { mouthOpenTarget = 0.78f; mouthWidthFactor = 0.80f } // OH
-                    3 -> { mouthOpenTarget = 0.26f; mouthWidthFactor = 1.04f } // Soft consonant
-                    else -> { mouthOpenTarget = 0.62f; mouthWidthFactor = 0.92f } // Natural mid vowel
+                    0 -> { mouthOpenTarget = 0.90f; mouthWidthFactor = 0.94f } // AA
+                    1 -> { mouthOpenTarget = 0.54f; mouthWidthFactor = 1.09f } // EE
+                    2 -> { mouthOpenTarget = 0.74f; mouthWidthFactor = 0.82f } // OH
+                    3 -> { mouthOpenTarget = 0.24f; mouthWidthFactor = 1.02f } // Soft consonant
+                    else -> { mouthOpenTarget = 0.58f; mouthWidthFactor = 0.93f } // Natural mid vowel
                 }
                 delay(Random.nextLong(95L, 175L))
             }
@@ -240,6 +257,11 @@ fun HolographicAvatar(
         animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
         label = "gaze_y"
     )
+    val listenNod by animateFloatAsState(
+        targetValue = listenNodTarget,
+        animationSpec = spring(stiffness = Spring.StiffnessLow, dampingRatio = 0.72f),
+        label = "listen_nod"
+    )
     val smoothedAudio by animateFloatAsState(
         targetValue = if (isListening) audioLevel.coerceIn(0.15f, 1f) else if (isSpeaking) (0.38f + mouthOpen * 0.55f) else 0.05f,
         animationSpec = tween(90),
@@ -299,7 +321,7 @@ fun HolographicAvatar(
     val breathSin = sin(breathPhase)
     val breathCos = cos(breathPhase)
     val previewPainter = if (LocalInspectionMode.current) {
-        painterResource(R.drawable.img_elara_portrait)
+        painterResource(portraitRes)
     } else {
         null
     }
@@ -311,7 +333,7 @@ fun HolographicAvatar(
         modifier = modifier
             .size(avatarSize)
             .semantics {
-                contentDescription = "Elara holographic avatar showing ${emotion.displayLabel} expression"
+                contentDescription = "${avatar.defaultName} teacher avatar showing ${emotion.displayLabel} expression"
             }
             .clickable(
                 interactionSource = interactionSource,
@@ -323,25 +345,36 @@ fun HolographicAvatar(
             },
         contentAlignment = Alignment.Center
     ) {
-        // Layer 1: Atmospheric radial emitter glow, orbiting 3D data rings, and audio waveform halo
+        // Layer 1: Clean video-call active-speaker halo (REALISTIC) or 3D holographic data rings (HOLOGRAM)
         Canvas(modifier = Modifier.fillMaxSize()) {
             val center = Offset(size.width / 2f, size.height / 2f)
             val baseRadius = size.minDimension * 0.44f
 
-            // Volumetric back glow
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        primaryGlow.copy(alpha = (0.34f + smoothedAudio * 0.22f) * clampedGlow),
-                        secondaryGlow.copy(alpha = (0.14f + breathSin * 0.04f) * clampedGlow),
-                        Color.Transparent
-                    ),
+            if (isRealistic) {
+                drawVideoCallHalo(
                     center = center,
-                    radius = size.minDimension * 0.52f
-                ),
-                radius = size.minDimension * 0.52f,
-                center = center
-            )
+                    baseRadius = baseRadius,
+                    accentColor = primaryGlow,
+                    audioLevel = smoothedAudio,
+                    phase = breathPhase,
+                    glow = clampedGlow,
+                    isActive = isSpeaking || isListening || isThinking
+                )
+            } else {
+                // Volumetric back glow
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            primaryGlow.copy(alpha = (0.34f + smoothedAudio * 0.22f) * clampedGlow),
+                            secondaryGlow.copy(alpha = (0.14f + breathSin * 0.04f) * clampedGlow),
+                            Color.Transparent
+                        ),
+                        center = center,
+                        radius = size.minDimension * 0.52f
+                    ),
+                    radius = size.minDimension * 0.52f,
+                    center = center
+                )
 
             // Audio-reactive outer waveform ring
             drawAudioHaloRing(
@@ -388,195 +421,259 @@ fun HolographicAvatar(
                     )
                 }
             }
+            }
         }
 
-        // Layer 2: Floating holographic portrait + mathematically-locked reactive face overlay
+        // Layer 2: Floating portrait + mathematically-locked reactive face overlay
+        val breathAmplitudeDp = if (isRealistic) 2.2f else 5f
+        val headSway = if (isRealistic) breathCos * 0.45f else breathCos * 0.7f
+        val headYaw = if (isRealistic) gazeX * 5.2f + if (isThinking) breathSin * 2.4f else 0f else gazeX * 7f + if (isThinking) breathSin * 4f else 0f
+        val headPitch = if (isRealistic) -gazeY * 3.8f + listenNod + if (isSpeaking) mouthOpen * 2.2f else 0f else -gazeY * 5f + if (isSpeaking) mouthOpen * 1.6f else 0f
+
         BoxWithConstraints(
             modifier = Modifier
-                .fillMaxSize(0.79f)
+                .fillMaxSize(if (isRealistic) 0.80f else 0.79f)
                 .aspectRatio(1f)
                 .graphicsLayer {
-                    translationY = breathSin * 5.dp.toPx()
-                    rotationZ = headTilt + breathCos * 0.7f
-                    rotationY = gazeX * 7f + if (isThinking) breathSin * 4f else 0f
-                    rotationX = -gazeY * 5f + if (isSpeaking) mouthOpen * 1.6f else 0f
+                    translationY = breathSin * breathAmplitudeDp.dp.toPx()
+                    rotationZ = headTilt * (if (isRealistic) 0.58f else 1f) + headSway
+                    rotationY = headYaw
+                    rotationX = headPitch
                     cameraDistance = 12f * density
                 }
                 .clip(CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            // Base high-detail holographic portrait
-            AsyncImage(
-                model = R.drawable.img_elara_portrait,
-                contentDescription = null,
-                placeholder = previewPainter,
-                error = previewPainter,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-
-            // Reactive facial expression & holographic FX canvas strictly aligned to portrait coordinates
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val w = size.width
-                val h = size.height
-
-                // Emotion chromatic tint wash blended softly over hologram
-                if (emotion != AvatarEmotion.SERENE || tapSmileBoost || baseGlowOverride != null) {
-                    drawRect(color = primaryGlow.copy(alpha = 0.14f * clampedGlow))
-                }
-
-                // Soft feathered edge vignette so the hologram dissolves magically into the chamber
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        0.0f to Color.Transparent,
-                        0.68f to Color.Transparent,
-                        0.88f to HoloPortraitBg.copy(alpha = 0.65f),
-                        1.0f to HoloPortraitBg.copy(alpha = 0.96f),
-                        center = Offset(w / 2f, h / 2f),
-                        radius = w * 0.52f
-                    ),
-                    radius = w * 0.52f,
-                    center = Offset(w / 2f, h / 2f)
-                )
-
-                // Cheek luminescence (encouraging, happy, proud warmth)
-                if (cheekGlow > 0.05f) {
-                    val cheekRadius = w * 0.085f
-                    val cheekColor = if (emotion == AvatarEmotion.ENCOURAGING || emotion == AvatarEmotion.HAPPY) {
-                        secondaryGlow
-                    } else {
-                        primaryGlow
+            // Shared transformed frame keeps photo & facial landmarks strictly locked at any zoom/offset
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = landmarks.portraitScale
+                        scaleY = landmarks.portraitScale
+                        translationY = size.height * landmarks.portraitOffsetY
                     }
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                cheekColor.copy(alpha = cheekGlow * 0.24f * clampedGlow),
-                                Color.Transparent
+            ) {
+                AsyncImage(
+                    model = portraitRes,
+                    contentDescription = null,
+                    placeholder = previewPainter,
+                    error = previewPainter,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val w = size.width
+                    val h = size.height
+                    val leftEye = Offset(w * landmarks.leftEyeX, h * landmarks.leftEyeY)
+                    val rightEye = Offset(w * landmarks.rightEyeX, h * landmarks.rightEyeY)
+                    val mouth = Offset(w * landmarks.mouthX, h * landmarks.mouthY)
+
+                    if (isRealistic) {
+                        drawNaturalCheekWarmth(
+                            leftEye = leftEye,
+                            rightEye = rightEye,
+                            mouth = mouth,
+                            faceWidth = w,
+                            cheekGlow = cheekGlow
+                        )
+                        drawNaturalEye(
+                            center = leftEye,
+                            eyeWidth = w * landmarks.eyeWidth,
+                            eyeHeight = h * landmarks.eyeHeight,
+                            blinkAmount = blinkAmount,
+                            smileSquint = smileIntensity * 0.42f,
+                            gazeOffset = Offset(gazeX * w * 0.008f, gazeY * h * 0.005f),
+                            skinColor = landmarks.skinColor
+                        )
+                        drawNaturalEye(
+                            center = rightEye,
+                            eyeWidth = w * landmarks.eyeWidth,
+                            eyeHeight = h * landmarks.eyeHeight,
+                            blinkAmount = blinkAmount,
+                            smileSquint = smileIntensity * 0.42f,
+                            gazeOffset = Offset(gazeX * w * 0.008f, gazeY * h * 0.005f),
+                            skinColor = landmarks.skinColor
+                        )
+                        drawNaturalMouth(
+                            center = mouth,
+                            baseWidth = w * landmarks.mouthWidth,
+                            mouthOpen = if (isSpeaking) mouthOpen else 0f,
+                            mouthWidthScale = mouthWidth,
+                            smileIntensity = smileIntensity,
+                            skinColor = landmarks.skinColor,
+                            lipColor = landmarks.lipColor
+                        )
+                    } else {
+                        // Emotion chromatic tint wash blended softly over hologram
+                        if (emotion != AvatarEmotion.SERENE || tapSmileBoost || baseGlowOverride != null) {
+                            drawRect(color = primaryGlow.copy(alpha = 0.14f * clampedGlow))
+                        }
+
+                        // Soft feathered edge vignette so the hologram dissolves magically into the chamber
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                0.0f to Color.Transparent,
+                                0.68f to Color.Transparent,
+                                0.88f to HoloPortraitBg.copy(alpha = 0.65f),
+                                1.0f to HoloPortraitBg.copy(alpha = 0.96f),
+                                center = Offset(w / 2f, h / 2f),
+                                radius = w * 0.52f
                             ),
-                            center = Offset(w * 0.36f, h * 0.535f),
-                            radius = cheekRadius
-                        ),
-                        radius = cheekRadius,
-                        center = Offset(w * 0.36f, h * 0.535f)
-                    )
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                cheekColor.copy(alpha = cheekGlow * 0.24f * clampedGlow),
-                                Color.Transparent
+                            radius = w * 0.52f,
+                            center = Offset(w / 2f, h / 2f)
+                        )
+
+                        // Cheek luminescence (encouraging, happy, proud warmth)
+                        if (cheekGlow > 0.05f) {
+                            val cheekRadius = w * 0.085f
+                            val cheekColor = if (emotion == AvatarEmotion.ENCOURAGING || emotion == AvatarEmotion.HAPPY) {
+                                secondaryGlow
+                            } else {
+                                primaryGlow
+                            }
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        cheekColor.copy(alpha = cheekGlow * 0.24f * clampedGlow),
+                                        Color.Transparent
+                                    ),
+                                    center = Offset(w * (landmarks.leftEyeX - 0.06f), h * (landmarks.leftEyeY + 0.08f)),
+                                    radius = cheekRadius
+                                ),
+                                radius = cheekRadius,
+                                center = Offset(w * (landmarks.leftEyeX - 0.06f), h * (landmarks.leftEyeY + 0.08f))
+                            )
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        cheekColor.copy(alpha = cheekGlow * 0.24f * clampedGlow),
+                                        Color.Transparent
+                                    ),
+                                    center = Offset(w * (landmarks.rightEyeX + 0.06f), h * (landmarks.rightEyeY + 0.08f)),
+                                    radius = cheekRadius
+                                ),
+                                radius = cheekRadius,
+                                center = Offset(w * (landmarks.rightEyeX + 0.06f), h * (landmarks.rightEyeY + 0.08f))
+                            )
+                        }
+
+                        // Articulated Eyes
+                        drawReactiveEye(
+                            center = leftEye,
+                            eyeWidth = w * landmarks.eyeWidth,
+                            eyeHeight = h * landmarks.eyeHeight,
+                            blinkAmount = blinkAmount,
+                            openness = eyeOpenness,
+                            smileSquint = smileIntensity * 0.22f,
+                            gazeOffset = Offset(gazeX * w * 0.011f, gazeY * h * 0.007f),
+                            glowColor = primaryGlow,
+                            glow = clampedGlow,
+                            isLeft = true
+                        )
+                        drawReactiveEye(
+                            center = rightEye,
+                            eyeWidth = w * landmarks.eyeWidth,
+                            eyeHeight = h * landmarks.eyeHeight,
+                            blinkAmount = blinkAmount,
+                            openness = eyeOpenness,
+                            smileSquint = smileIntensity * 0.22f,
+                            gazeOffset = Offset(gazeX * w * 0.011f, gazeY * h * 0.007f),
+                            glowColor = primaryGlow,
+                            glow = clampedGlow,
+                            isLeft = false
+                        )
+
+                        // Articulated Eyebrow glow ribbons
+                        val curiousAsym = if (emotion == AvatarEmotion.CURIOUS) 0.45f else 0f
+                        drawReactiveBrow(
+                            eyeCenter = leftEye,
+                            width = w * (landmarks.eyeWidth * 1.08f),
+                            baseOffsetY = h * landmarks.browOffsetY,
+                            lift = browLift + curiousAsym,
+                            tilt = browTilt,
+                            glowColor = primaryGlow,
+                            isLeft = true
+                        )
+                        drawReactiveBrow(
+                            eyeCenter = rightEye,
+                            width = w * (landmarks.eyeWidth * 1.08f),
+                            baseOffsetY = h * landmarks.browOffsetY,
+                            lift = browLift - curiousAsym * 0.2f,
+                            tilt = browTilt,
+                            glowColor = primaryGlow,
+                            isLeft = false
+                        )
+
+                        // Real-time lip-sync mouth cavity & glowing lip contour
+                        drawReactiveMouth(
+                            center = mouth,
+                            baseWidth = w * landmarks.mouthWidth,
+                            mouthOpen = if (isSpeaking) mouthOpen else 0f,
+                            mouthWidthScale = mouthWidth,
+                            smileIntensity = smileIntensity,
+                            glowColor = primaryGlow,
+                            secondaryColor = secondaryGlow,
+                            glow = clampedGlow
+                        )
+
+                        // Subtle sweeping horizontal holographic scanline shimmer
+                        val scanY = scanlineProgress * h
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    primaryGlow.copy(alpha = 0.14f * clampedGlow),
+                                    Color.Transparent
+                                ),
+                                startY = scanY - h * 0.055f,
+                                endY = scanY + h * 0.055f
                             ),
-                            center = Offset(w * 0.64f, h * 0.535f),
-                            radius = cheekRadius
-                        ),
-                        radius = cheekRadius,
-                        center = Offset(w * 0.64f, h * 0.535f)
-                    )
+                            topLeft = Offset(0f, (scanY - h * 0.055f).coerceAtLeast(0f)),
+                            size = Size(w, h * 0.11f)
+                        )
+
+                        // Lightweight spaced scanlines for hologram feel without GPU lag
+                        val step = 14.dp.toPx()
+                        var y = 0f
+                        while (y < h) {
+                            drawLine(
+                                color = primaryGlow.copy(alpha = 0.04f * clampedGlow),
+                                start = Offset(0f, y),
+                                end = Offset(w, y),
+                                strokeWidth = 1f
+                            )
+                            y += step
+                        }
+                    }
                 }
+            }
 
-                // Articulated Eyes (blink shutters + emotional squint/widen + gaze iris sparkle)
-                drawReactiveEye(
-                    center = Offset(w * LEFT_EYE_X, h * LEFT_EYE_Y),
-                    eyeWidth = w * 0.088f,
-                    eyeHeight = h * 0.036f,
-                    blinkAmount = blinkAmount,
-                    openness = eyeOpenness,
-                    smileSquint = smileIntensity * 0.22f,
-                    gazeOffset = Offset(gazeX * w * 0.011f, gazeY * h * 0.007f),
-                    glowColor = primaryGlow,
-                    glow = clampedGlow,
-                    isLeft = true
-                )
-                drawReactiveEye(
-                    center = Offset(w * RIGHT_EYE_X, h * RIGHT_EYE_Y),
-                    eyeWidth = w * 0.088f,
-                    eyeHeight = h * 0.036f,
-                    blinkAmount = blinkAmount,
-                    openness = eyeOpenness,
-                    smileSquint = smileIntensity * 0.22f,
-                    gazeOffset = Offset(gazeX * w * 0.011f, gazeY * h * 0.007f),
-                    glowColor = primaryGlow,
-                    glow = clampedGlow,
-                    isLeft = false
-                )
-
-                // Articulated Eyebrow glow ribbons (lift, furrow, asymmetrical curiosity, empathy)
-                val curiousAsym = if (emotion == AvatarEmotion.CURIOUS) 0.45f else 0f
-                drawReactiveBrow(
-                    eyeCenter = Offset(w * LEFT_EYE_X, h * LEFT_EYE_Y),
-                    width = w * 0.095f,
-                    baseOffsetY = h * 0.062f,
-                    lift = browLift + curiousAsym,
-                    tilt = browTilt,
-                    glowColor = primaryGlow,
-                    isLeft = true
-                )
-                drawReactiveBrow(
-                    eyeCenter = Offset(w * RIGHT_EYE_X, h * RIGHT_EYE_Y),
-                    width = w * 0.095f,
-                    baseOffsetY = h * 0.062f,
-                    lift = browLift - curiousAsym * 0.2f,
-                    tilt = browTilt,
-                    glowColor = primaryGlow,
-                    isLeft = false
-                )
-
-                // Real-time lip-sync mouth cavity & glowing lip contour
-                drawReactiveMouth(
-                    center = Offset(w * MOUTH_X, h * MOUTH_Y),
-                    baseWidth = w * 0.162f,
-                    mouthOpen = if (isSpeaking) mouthOpen else 0f,
-                    mouthWidthScale = mouthWidth,
-                    smileIntensity = smileIntensity,
-                    glowColor = primaryGlow,
-                    secondaryColor = secondaryGlow,
-                    glow = clampedGlow
-                )
-
-                // Subtle sweeping horizontal holographic scanline shimmer
-                val scanY = scanlineProgress * h
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            primaryGlow.copy(alpha = 0.14f * clampedGlow),
-                            Color.Transparent
-                        ),
-                        startY = scanY - h * 0.055f,
-                        endY = scanY + h * 0.055f
-                    ),
-                    topLeft = Offset(0f, (scanY - h * 0.055f).coerceAtLeast(0f)),
-                    size = Size(w, h * 0.11f)
-                )
-
-                // Lightweight spaced scanlines for hologram feel without GPU lag
-                val step = 14.dp.toPx()
-                var y = 0f
-                while (y < h) {
-                    drawLine(
-                        color = primaryGlow.copy(alpha = 0.04f * clampedGlow),
-                        start = Offset(0f, y),
-                        end = Offset(w, y),
-                        strokeWidth = 1f
-                    )
-                    y += step
+            // Soft circular studio edge vignette outside transform so edges always blend smoothly
+            if (isRealistic) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawNaturalPortraitVignette()
                 }
             }
         }
 
-        // Layer 3: Rising floating emitter particles
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val center = Offset(size.width / 2f, size.height / 2f)
-            val maxR = size.minDimension * 0.48f
-            particles.forEach { p ->
-                val progress = (particlePhase * p.speedFactor + p.verticalPhase) % 1f
-                val alpha = sin(progress * PI).toFloat() * 0.7f * clampedGlow
-                val x = center.x + cos(p.angleOffset + progress * 0.8f) * (maxR * p.radiusFactor * 2.1f)
-                val y = size.height * (0.9f - progress * 0.82f)
-                drawCircle(
-                    color = primaryGlow.copy(alpha = alpha),
-                    radius = p.sizeDp.dp.toPx(),
-                    center = Offset(x, y)
-                )
+        // Layer 3: Rising floating emitter particles (HOLOGRAM mode only)
+        if (!isRealistic) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val maxR = size.minDimension * 0.48f
+                particles.forEach { p ->
+                    val progress = (particlePhase * p.speedFactor + p.verticalPhase) % 1f
+                    val alpha = sin(progress * PI).toFloat() * 0.7f * clampedGlow
+                    val x = center.x + cos(p.angleOffset + progress * 0.8f) * (maxR * p.radiusFactor * 2.1f)
+                    val y = size.height * (0.9f - progress * 0.82f)
+                    drawCircle(
+                        color = primaryGlow.copy(alpha = alpha),
+                        radius = p.sizeDp.dp.toPx(),
+                        center = Offset(x, y)
+                    )
+                }
             }
         }
     }

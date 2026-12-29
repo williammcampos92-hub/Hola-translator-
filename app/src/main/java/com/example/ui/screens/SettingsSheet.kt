@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -8,10 +9,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,8 +22,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
@@ -35,6 +40,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -47,13 +53,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.data.OfflineModelStatus
 import com.example.model.AppLanguage
+import com.example.model.AvatarStyle
 import com.example.model.CoachTone
 import com.example.model.HoloThemePreset
 import com.example.model.SpeechSpeed
+import com.example.model.TeacherAvatar
 import com.example.model.UserSettings
 import com.example.model.VoiceAccent
 import com.example.ui.components.GlassCard
@@ -72,6 +87,8 @@ fun SettingsSheet(
     offlineModelStatus: OfflineModelStatus,
     onDismiss: () -> Unit,
     onSelectAppLanguage: (AppLanguage) -> Unit,
+    onSelectTeacherAvatar: (TeacherAvatar) -> Unit = {},
+    onSelectAvatarStyle: (AvatarStyle) -> Unit = {},
     onAiNameChange: (String) -> Unit,
     onSelectCoachTone: (CoachTone) -> Unit,
     onSelectHoloTheme: (HoloThemePreset) -> Unit,
@@ -97,7 +114,7 @@ fun SettingsSheet(
             onDismiss()
         },
         sheetState = sheetState,
-        containerColor = ChamberNavy,
+        containerColor = MaterialTheme.colorScheme.surface,
         contentColor = TextPrimary
     ) {
         Column(
@@ -139,6 +156,130 @@ fun SettingsSheet(
             }
             Spacer(modifier = Modifier.height(14.dp))
 
+            // Teacher Avatar & Style Picker
+            Text(strings.teacherAvatarTitle, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                AvatarStyle.entries.forEach { style ->
+                    val selected = settings.avatarStyle == style
+                    FilterChip(
+                        selected = selected,
+                        onClick = { onSelectAvatarStyle(style) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = if (style == AvatarStyle.REALISTIC) Icons.Filled.Person else Icons.Filled.AutoAwesome,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        label = { Text(style.localizedLabel(strings.isSpanish), style = MaterialTheme.typography.labelLarge) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = accent.copy(alpha = 0.22f),
+                            selectedLabelColor = accent,
+                            selectedLeadingIconColor = accent,
+                            labelColor = TextSecondary
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = selected,
+                            borderColor = GlassBorderSubtle,
+                            selectedBorderColor = accent
+                        ),
+                        modifier = Modifier.testTag("avatar_style_${style.name.lowercase()}")
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                TeacherAvatar.entries.forEach { avatar ->
+                    val selected = settings.teacherAvatar == avatar
+                    val avatarRes = avatar.drawableFor(settings.avatarStyle)
+                    val lm = avatar.landmarksFor(settings.avatarStyle)
+                    val previewPainter = if (LocalInspectionMode.current) painterResource(avatarRes) else null
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .width(74.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable {
+                                onSelectTeacherAvatar(avatar)
+                                if (nameDraft.trim().isEmpty() || nameDraft.trim().lowercase() in TeacherAvatar.defaultNames) {
+                                    nameDraft = avatar.defaultName
+                                }
+                            }
+                            .padding(vertical = 4.dp)
+                            .testTag("teacher_avatar_${avatar.name.lowercase()}")
+                    ) {
+                        Box(contentAlignment = Alignment.BottomEnd) {
+                            Surface(
+                                shape = CircleShape,
+                                border = BorderStroke(
+                                    width = if (selected) 2.5.dp else 1.dp,
+                                    color = if (selected) accent else GlassBorderSubtle
+                                ),
+                                modifier = Modifier.size(62.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer {
+                                            scaleX = lm.portraitScale
+                                            scaleY = lm.portraitScale
+                                            translationY = size.height * lm.portraitOffsetY
+                                        }
+                                ) {
+                                    AsyncImage(
+                                        model = avatarRes,
+                                        contentDescription = avatar.defaultName,
+                                        placeholder = previewPainter,
+                                        error = previewPainter,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                            }
+                            if (selected) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .clip(CircleShape)
+                                        .background(accent),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Check,
+                                        contentDescription = null,
+                                        tint = VoidBlack,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = avatar.defaultName,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (selected) accent else TextPrimary,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = avatar.localizedRole(strings.isSpanish),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+
             // Custom AI Name
             Text(strings.assistantNameTitle, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
             Spacer(modifier = Modifier.height(6.dp))
@@ -149,7 +290,7 @@ fun SettingsSheet(
                     nameDraft = trimmed
                     if (trimmed.isNotBlank()) onAiNameChange(trimmed)
                 },
-                placeholder = { Text("Elara") },
+                placeholder = { Text(settings.teacherAvatar.defaultName) },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -166,22 +307,41 @@ fun SettingsSheet(
                     .testTag("ai_name_input")
             )
 
-            // Hologram Color Theme
+            // Theme / Aura Color Picker (includes Vice Sunset Miami neon preset)
             Spacer(modifier = Modifier.height(16.dp))
             Text(strings.auraColorTitle, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
             Spacer(modifier = Modifier.height(8.dp))
             Row(
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 HoloThemePreset.entries.forEach { preset ->
                     val selected = settings.holoTheme == preset
+                    val swatchBrush = if (preset == HoloThemePreset.VICE_SUNSET) {
+                        Brush.linearGradient(
+                            colors = listOf(
+                                preset.primaryColor.copy(alpha = if (selected) 1f else 0.72f),
+                                preset.secondaryColor.copy(alpha = if (selected) 1f else 0.72f),
+                                preset.accentGlowColor.copy(alpha = if (selected) 1f else 0.72f)
+                            )
+                        )
+                    } else {
+                        Brush.linearGradient(
+                            colors = listOf(
+                                preset.primaryColor.copy(alpha = if (selected) 1f else 0.48f),
+                                preset.secondaryColor.copy(alpha = if (selected) 1f else 0.48f)
+                            )
+                        )
+                    }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(CircleShape)
-                                .background(preset.primaryColor.copy(alpha = if (selected) 1f else 0.45f))
+                                .background(swatchBrush)
                                 .clickable { onSelectHoloTheme(preset) }
                                 .testTag("theme_${preset.name.lowercase()}"),
                             contentAlignment = Alignment.Center

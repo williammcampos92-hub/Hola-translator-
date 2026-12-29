@@ -131,6 +131,8 @@ fun CoachingStudioScreen(
 
     val phrase = session.activePhrase
     val accent = settings.holoTheme.primaryColor
+    val lessonCoach = com.example.model.TeacherAvatar.forCurriculum(session.lesson.targetLanguageCode)
+    val lessonCoachName = lessonCoach.defaultName
 
     Column(
         modifier = Modifier
@@ -213,6 +215,8 @@ fun CoachingStudioScreen(
                     glowIntensity = settings.glowIntensity,
                     baseGlowOverride = settings.holoTheme.primaryColor,
                     avatarSize = 188.dp,
+                    avatar = lessonCoach,
+                    avatarStyle = settings.avatarStyle,
                     onTap = onAvatarTap
                 )
                 EmotionPill(
@@ -410,7 +414,7 @@ fun CoachingStudioScreen(
             Text(
                 text = when {
                     isListening -> strings.listeningTapDone
-                    session.isEvaluating -> strings.analyzingRhythm(settings.customAiName)
+                    session.isEvaluating -> strings.analyzingRhythm(lessonCoachName)
                     else -> strings.tapMicPrompt
                 },
                 style = MaterialTheme.typography.bodySmall,
@@ -462,7 +466,7 @@ fun CoachingStudioScreen(
             session.latestEvaluation?.let { eval ->
                 Spacer(modifier = Modifier.height(14.dp))
                 EvaluationScorecard(
-                    aiName = settings.customAiName,
+                    aiName = lessonCoachName,
                     eval = eval,
                     focusSound = phrase.focusSound,
                     accentColor = accent,

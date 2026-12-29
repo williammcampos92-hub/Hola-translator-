@@ -182,18 +182,19 @@ fun ElaraApp(
 
     val strings = stringsFor(settings.appLanguage)
 
+    ElaraTheme(themePreset = settings.holoTheme) {
     CompositionLocalProvider(LocalElaraStrings provides strings) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
 
-        HoloChamberBackground(accentColor = chamberAccent) {
+        HoloChamberBackground(accentColor = chamberAccent, themePreset = settings.holoTheme) {
             Scaffold(
                 containerColor = Color.Transparent,
                 contentWindowInsets = WindowInsets.safeDrawing,
                 bottomBar = {
                     if (!useRail && coachingSession == null) {
                         NavigationBar(
-                            containerColor = ChamberNavy.copy(alpha = 0.92f),
+                            containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                             windowInsets = WindowInsets.navigationBars
                         ) {
                             navTabs.forEach { (tab, filledIcon, outlinedIcon) ->
@@ -330,6 +331,8 @@ fun ElaraApp(
                                 AppTab.LESSONS -> LessonsScreen(
                                     aiName = settings.customAiName,
                                     accentColor = themeAccent,
+                                    teacherAvatarRes = settings.teacherAvatar.drawableFor(settings.avatarStyle),
+                                    avatarStyle = settings.avatarStyle,
                                     customLessons = customLessons,
                                     progressMap = progressMap,
                                     weakSounds = progressSummary.weakSounds,
@@ -388,6 +391,8 @@ fun ElaraApp(
             offlineModelStatus = offlineModelStatus,
             onDismiss = { viewModel.setSettingsVisible(false) },
             onSelectAppLanguage = viewModel::setAppLanguage,
+            onSelectTeacherAvatar = viewModel::setTeacherAvatar,
+            onSelectAvatarStyle = viewModel::setAvatarStyle,
             onAiNameChange = viewModel::setCustomAiName,
             onSelectCoachTone = viewModel::setCoachTone,
             onSelectHoloTheme = viewModel::setHoloTheme,
@@ -402,6 +407,7 @@ fun ElaraApp(
             userEmail = userEmail,
             onSignOut = onSignOut
         )
+    }
     }
     }
 }

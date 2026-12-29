@@ -195,6 +195,8 @@ class SpeechController(
         languageCode: String? = null,
         accent: VoiceAccent = VoiceAccent.US,
         rate: Float = 1.0f,
+        pitch: Float = 1.03f,
+        preferMaleVoice: Boolean = false,
         onDone: (() -> Unit)? = null
     ) {
         if (!ttsReady || text.isBlank()) {
@@ -219,11 +221,37 @@ class SpeechController(
         }
 
         val availability = engine.setLanguage(locale)
-        if (availability == TextToSpeech.LANG_MISSING_DATA || availability == TextToSpeech.LANG_NOT_SUPPORTED) {
+        val activeLocale = if (availability == TextToSpeech.LANG_MISSING_DATA || availability == TextToSpeech.LANG_NOT_SUPPORTED) {
             engine.setLanguage(accent.locale)
+            accent.locale
+        } else {
+            locale
+        }
+        try {
+            val voices = engine.voices?.filter {
+                it.locale.language.equals(activeLocale.language, ignoreCase = true) &&
+                    !it.isNetworkConnectionRequired
+            }.orEmpty()
+            val matchedVoice = if (preferMaleVoice) {
+                voices.firstOrNull { v ->
+                    val n = v.name.lowercase(Locale.ROOT)
+                    n.contains("male") && !n.contains("female") ||
+                        Regex("(iom|tpd|sfb|rjs|enb|esd|m\\d|male)").containsMatchIn(n)
+                }
+            } else {
+                voices.firstOrNull { v ->
+                    val n = v.name.lowercase(Locale.ROOT)
+                    n.contains("female") ||
+                        Regex("(iol|tpc|sfg|ena|esc|f\\d|female)").containsMatchIn(n)
+                }
+            }
+            if (matchedVoice != null) {
+                engine.voice = matchedVoice
+            }
+        } catch (_: Exception) {
         }
         engine.setSpeechRate(rate.coerceIn(0.65f, 1.35f))
-        engine.setPitch(1.04f) // subtly brighter, friendly conversational pitch
+        engine.setPitch(pitch.coerceIn(0.75f, 1.2f))
         onSpeakingDoneCallback = onDone
         _isSpeaking.value = true
         engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
