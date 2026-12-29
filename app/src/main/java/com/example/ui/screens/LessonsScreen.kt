@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,10 +34,13 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Work
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,12 +65,16 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.LessonCatalog
+import com.example.data.LessonLevelTier
 import com.example.data.LessonProgressEntity
 import com.example.data.LessonSpanishOverlay
+import com.example.data.SpanishLessonCatalog
 import com.example.model.LessonItem
 import com.example.model.WeakSoundSummary
+import com.example.ui.components.AdvancedMasteryCard
 import com.example.ui.components.CognatesBridgeCard
 import com.example.ui.components.GlassCard
+import com.example.ui.components.IntermediateBridgeCard
 import com.example.ui.components.VowelBridgeCard
 import com.example.ui.i18n.LocalElaraStrings
 import com.example.ui.theme.ChamberNavy
@@ -91,13 +100,18 @@ fun LessonsScreen(
     statusBanner: String?,
     onOpenLesson: (LessonItem) -> Unit,
     onSpeakSample: (String, String) -> Unit,
-    onCreateCustomLesson: (String) -> Unit,
+    onCreateCustomLesson: (String, LessonLevelTier) -> Unit,
     onPracticeWeakSound: (WeakSoundSummary) -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val strings = LocalElaraStrings.current
     var showCreateDialog by remember { mutableStateOf(false) }
     var customTopic by remember { mutableStateOf("") }
+    // "en" = English classes, "es" = Spanish classes
+    var courseLanguage by remember { mutableStateOf("en") }
+    // 0 = All, 1 = Beginner, 2 = Mid, 3 = Advanced
+    var selectedTrackFilter by remember { mutableStateOf(0) }
+    var selectedCreateTier by remember { mutableStateOf(LessonLevelTier.INTERMEDIATE) }
     val previewPainter = if (LocalInspectionMode.current) {
         painterResource(R.drawable.img_elara_portrait)
     } else {
@@ -149,6 +163,79 @@ fun LessonsScreen(
                         tint = TextSecondary
                     )
                 }
+            }
+        }
+
+        // Study Language Switcher (English classes / Spanish classes)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(
+                "en" to if (strings.isSpanish) "Clases de Inglés" else "English Classes",
+                "es" to if (strings.isSpanish) "Clases de Español" else "Spanish Classes"
+            ).forEach { (code, label) ->
+                FilterChip(
+                    selected = courseLanguage == code,
+                    onClick = { courseLanguage = code },
+                    label = { Text(label, style = MaterialTheme.typography.labelLarge) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = accentColor,
+                        selectedLabelColor = VoidBlack,
+                        labelColor = TextSecondary
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = courseLanguage == code,
+                        borderColor = GlassBorderSubtle,
+                        selectedBorderColor = accentColor
+                    ),
+                    modifier = Modifier.testTag("course_lang_$code")
+                )
+            }
+        }
+
+        // Track Focus Filter Chips (All / Beginner / Mid / Advanced)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(
+                0 to strings.filterAll,
+                1 to strings.filterBeginner,
+                2 to strings.filterMid,
+                3 to strings.filterAdvanced
+            ).forEach { (idx, label) ->
+                FilterChip(
+                    selected = selectedTrackFilter == idx,
+                    onClick = {
+                        selectedTrackFilter = idx
+                        selectedCreateTier = when (idx) {
+                            1 -> LessonLevelTier.BEGINNER
+                            2 -> LessonLevelTier.INTERMEDIATE
+                            3 -> LessonLevelTier.ADVANCED
+                            else -> selectedCreateTier
+                        }
+                    },
+                    label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = accentColor.copy(alpha = 0.22f),
+                        selectedLabelColor = accentColor,
+                        labelColor = TextSecondary
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = selectedTrackFilter == idx,
+                        borderColor = GlassBorderSubtle,
+                        selectedBorderColor = accentColor
+                    ),
+                    modifier = Modifier.testTag("track_filter_$idx")
+                )
             }
         }
 
@@ -227,26 +314,58 @@ fun LessonsScreen(
                 }
             }
 
-            // Interactive English <-> Spanish Vowel Chart
-            item(key = "vowel_bridge_chart") {
-                VowelBridgeCard(
-                    accentColor = accentColor,
-                    onSpeakSample = onSpeakSample,
-                    onOpenDrillLesson = { lessonId ->
-                        LessonCatalog.findLesson(lessonId)?.let(onOpenLesson)
+            // English interactive bridge & mastery cards
+            if (courseLanguage == "en") {
+                // Beginner Interactive Guides (Vowels & Cognates)
+                if (selectedTrackFilter == 0 || selectedTrackFilter == 1) {
+                    item(key = "vowel_bridge_chart") {
+                        VowelBridgeCard(
+                            accentColor = accentColor,
+                            onSpeakSample = onSpeakSample,
+                            onOpenDrillLesson = { lessonId ->
+                                LessonCatalog.findLesson(lessonId)?.let(onOpenLesson)
+                            }
+                        )
                     }
-                )
-            }
 
-            // Collapsible Cognates & False Friends Guide
-            item(key = "cognates_bridge_chart") {
-                CognatesBridgeCard(
-                    accentColor = accentColor,
-                    onSpeakSample = onSpeakSample,
-                    onOpenDrillLesson = { lessonId ->
-                        LessonCatalog.findLesson(lessonId)?.let(onOpenLesson)
+                    item(key = "cognates_bridge_chart") {
+                        CognatesBridgeCard(
+                            accentColor = accentColor,
+                            onSpeakSample = onSpeakSample,
+                            onOpenDrillLesson = { lessonId ->
+                                LessonCatalog.findLesson(lessonId)?.let(onOpenLesson)
+                            }
+                        )
                     }
-                )
+                }
+
+                // Mid-Level Interactive Fluency Studio (Phrasal Verbs & Natural Reductions)
+                if (selectedTrackFilter == 0 || selectedTrackFilter == 2) {
+                    item(key = "intermediate_bridge_studio") {
+                        IntermediateBridgeCard(
+                            accentColor = accentColor,
+                            initialExpanded = selectedTrackFilter == 2,
+                            onSpeakSample = onSpeakSample,
+                            onOpenDrillLesson = { lessonId ->
+                                LessonCatalog.findLesson(lessonId)?.let(onOpenLesson)
+                            }
+                        )
+                    }
+                }
+
+                // Advanced C1-C2 Interactive Mastery Studio
+                if (selectedTrackFilter == 0 || selectedTrackFilter == 3) {
+                    item(key = "advanced_mastery_studio") {
+                        AdvancedMasteryCard(
+                            accentColor = accentColor,
+                            initialExpanded = selectedTrackFilter == 3,
+                            onSpeakSample = onSpeakSample,
+                            onOpenDrillLesson = { lessonId ->
+                                LessonCatalog.findLesson(lessonId)?.let(onOpenLesson)
+                            }
+                        )
+                    }
+                }
             }
 
             if (!statusBanner.isNullOrBlank()) {
@@ -339,10 +458,26 @@ fun LessonsScreen(
                 }
             }
 
-            // Curated tracks
-            LessonCatalog.tracks.forEach { track ->
+            // Curated tracks filtered by course language & selected tier
+            val visibleTracks = if (courseLanguage == "es") {
+                when (selectedTrackFilter) {
+                    1 -> SpanishLessonCatalog.tracks.filter { it.id == "es_beginner" }
+                    2 -> SpanishLessonCatalog.tracks.filter { it.id == "es_mid" }
+                    3 -> SpanishLessonCatalog.tracks.filter { it.id == "es_advanced" }
+                    else -> SpanishLessonCatalog.tracks
+                }
+            } else {
+                when (selectedTrackFilter) {
+                    1 -> LessonCatalog.tracks.filter { it.id in setOf("vowels", "launchpad", "everyday") }
+                    2 -> LessonCatalog.tracks.filter { it.id in setOf("sounds", "travel", "slang") }
+                    3 -> LessonCatalog.tracks.filter { it.id in setOf("mastery", "career") }
+                    else -> LessonCatalog.tracks
+                }
+            }
+            visibleTracks.forEach { track ->
                 val trackColor = Color(track.accentHex)
                 val trackIcon = when (track.iconKey) {
+                    "mastery" -> Icons.Filled.WorkspacePremium
                     "wave" -> Icons.Filled.GraphicEq
                     "work" -> Icons.Filled.Work
                     "travel" -> Icons.Filled.FlightTakeoff
@@ -412,7 +547,15 @@ fun LessonsScreen(
                     OutlinedTextField(
                         value = customTopic,
                         onValueChange = { customTopic = it },
-                        placeholder = { Text(strings.dialogCreateHint) },
+                        placeholder = {
+                            Text(
+                                when (selectedCreateTier) {
+                                    LessonLevelTier.BEGINNER -> if (strings.isSpanish) "ej. Pedir café con cortesía" else "e.g. Ordering coffee politely"
+                                    LessonLevelTier.INTERMEDIATE -> if (strings.isSpanish) "ej. Resolver un problema en el trabajo" else "e.g. Explaining a delay casually"
+                                    LessonLevelTier.ADVANCED -> if (strings.isSpanish) "ej. Defender una propuesta ante directivos" else "e.g. Executive pushback in a review"
+                                }
+                            )
+                        },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = accentColor,
@@ -425,6 +568,39 @@ fun LessonsScreen(
                             .fillMaxWidth()
                             .testTag("custom_lesson_topic_input")
                     )
+                    Text(
+                        text = strings.customLevelLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary
+                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            LessonLevelTier.BEGINNER to strings.levelBeginner,
+                            LessonLevelTier.INTERMEDIATE to strings.levelMid,
+                            LessonLevelTier.ADVANCED to strings.levelAdvanced
+                        ).forEach { (tier, label) ->
+                            FilterChip(
+                                selected = selectedCreateTier == tier,
+                                onClick = { selectedCreateTier = tier },
+                                label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = accentColor.copy(alpha = 0.22f),
+                                    selectedLabelColor = accentColor,
+                                    labelColor = TextSecondary
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = selectedCreateTier == tier,
+                                    borderColor = GlassBorderSubtle,
+                                    selectedBorderColor = accentColor
+                                ),
+                                modifier = Modifier.testTag("custom_level_${tier.name.lowercase()}")
+                            )
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -434,7 +610,7 @@ fun LessonsScreen(
                         if (topic.isNotEmpty()) {
                             showCreateDialog = false
                             customTopic = ""
-                            onCreateCustomLesson(topic)
+                            onCreateCustomLesson(topic, selectedCreateTier)
                         }
                     },
                     colors = ButtonDefaults.buttonColors(

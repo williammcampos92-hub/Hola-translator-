@@ -276,7 +276,7 @@ fun ElaraApp(
                                 statusBanner = statusBanner,
                                 onBack = viewModel::closeCoachingSession,
                                 onAvatarTap = viewModel::onAvatarTapped,
-                                onSpeakPhrase = { text, speed -> viewModel.speakText(text, "en", speed) },
+                                onSpeakPhrase = { text, speed -> viewModel.speakText(text, activeStudio.lesson.targetLanguageCode, speed) },
                                 onStartSpeakingAttempt = viewModel::startCoachingListening,
                                 onStopListening = viewModel::stopListening,
                                 onSubmitTypedAttempt = viewModel::evaluateSpokenAttempt,

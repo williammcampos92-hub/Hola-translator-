@@ -4,9 +4,156 @@ import com.example.model.LessonItem
 import com.example.model.LessonPhrase
 import com.example.model.LessonTrack
 
+enum class LessonLevelTier {
+    BEGINNER,
+    INTERMEDIATE,
+    ADVANCED
+}
+
 object LessonCatalog {
 
     val tracks: List<LessonTrack> = listOf(
+        LessonTrack(
+            id = "mastery",
+            title = "Advanced Mastery (C1–C2)",
+            description = "Executive persuasion, sharp nuance, vocal authority & near-native polish",
+            iconKey = "mastery",
+            accentHex = 0xFFB794FF,
+            lessons = listOf(
+                LessonItem(
+                    id = "adv_executive",
+                    trackId = "mastery",
+                    title = "Executive Pushback & Framing",
+                    subtitle = "Assert your view diplomatically under pressure",
+                    level = "C1–C2",
+                    phrases = listOf(
+                        LessonPhrase(
+                            id = "adv_e1",
+                            text = "I see the upside here, though I would be remiss not to flag the execution risk.",
+                            stressDisplay = "I see the UP-side here, though I'd be re-MISS not to FLAG the ex-e-CU-tion risk.",
+                            phoneticGuide = "eye see thuh UP-syde heer, thoh eyed bee ree-MIS naht too FLAG thee ek-suh-KYOO-shun risk",
+                            mouthTip = "Land a calm downward pitch on 'risk' and pause half a beat after 'here'. 'Be remiss not to' signals senior judgment without sounding confrontational.",
+                            focusSound = "Diplomatic Assertiveness"
+                        ),
+                        LessonPhrase(
+                            id = "adv_e2",
+                            text = "Rather than debating the premise, let us stress-test the assumptions behind it.",
+                            stressDisplay = "RA-ther than de-BAT-ing the PRE-mise, let's STRESS-test the as-SUMP-tions be-HIND it.",
+                            phoneticGuide = "RATH-ur than dee-BAY-ting thuh PREM-is, lets STRES-test thee uh-SUMP-shunz bee-HYND it",
+                            mouthTip = "Keep the first clause crisp and slightly faster, then slow down deliberately on 'stress-test the assumptions' to command the room.",
+                            focusSound = "Executive Pacing"
+                        ),
+                        LessonPhrase(
+                            id = "adv_e3",
+                            text = "To put a finer point on it, the bottleneck is alignment, not bandwidth.",
+                            stressDisplay = "To put a FI-ner point on it, the BOT-tle-neck is a-LIGN-ment, not BAND-width.",
+                            phoneticGuide = "too put uh FY-nur poynt ahn it, thuh BAH-tul-nek iz uh-LYNE-munt, naht BAND-width",
+                            mouthTip = "Use contrastive stress on 'alignment' vs. 'bandwidth' with a crisp pause at the comma — this 'X, not Y' frame sounds effortlessly authoritative.",
+                            focusSound = "Contrastive Framing"
+                        )
+                    )
+                ),
+                LessonItem(
+                    id = "adv_nuance",
+                    trackId = "mastery",
+                    title = "Subtext, Understatement & Wit",
+                    subtitle = "Master what native speakers imply without saying",
+                    level = "C1–C2",
+                    phrases = listOf(
+                        LessonPhrase(
+                            id = "adv_n1",
+                            text = "Let us just say the rollout was a bit more eventful than we anticipated.",
+                            stressDisplay = "Let's just say the ROLL-out was a bit more e-VENT-ful than we an-TI-ci-pat-ed.",
+                            phoneticGuide = "lets just say thuh ROHL-owt wuz uh bit mor ee-VENT-ful than wee an-TIS-uh-pay-tid",
+                            mouthTip = "Deliver 'a bit more eventful' deadpan with a subtle lift — classic understated American irony for saying things got chaotic.",
+                            focusSound = "Understated Irony"
+                        ),
+                        LessonPhrase(
+                            id = "adv_n2",
+                            text = "I am hesitant to read too much into a single quarter, compelling as it looks.",
+                            stressDisplay = "I'm HE-si-tant to read too much IN-to a SIN-gle QUAR-ter, com-PEL-ling as it looks.",
+                            phoneticGuide = "eyem HEZ-uh-tunt too reed too much IN-too uh SING-gul KWOR-tur, kum-PEL-ing az it luks",
+                            mouthTip = "Notice the inverted concessive clause 'compelling as it looks' — a sleek C2 register upgrade over 'even though it looks compelling'.",
+                            focusSound = "Register Shifting"
+                        ),
+                        LessonPhrase(
+                            id = "adv_n3",
+                            text = "All things considered, we managed to thread the needle on both scope and timing.",
+                            stressDisplay = "All things con-SI-dered, we MA-naged to THREAD the NEE-dle on both SCOPE and TI-ming.",
+                            phoneticGuide = "awl thingz kun-SID-urd, wee MAN-ijd too THRED thuh NEE-dul ahn bohth SKOHP and TY-ming",
+                            mouthTip = "'Thread the needle' means succeeding within tight constraints. Keep the 'th' clean and avoid dropping the '-d' in 'managed'.",
+                            focusSound = "Idiomatic Precision"
+                        )
+                    )
+                ),
+                LessonItem(
+                    id = "adv_precision",
+                    trackId = "mastery",
+                    title = "Precision Vocabulary & Rhetoric",
+                    subtitle = "Swap vague phrasing for razor-sharp prose",
+                    level = "C2",
+                    phrases = listOf(
+                        LessonPhrase(
+                            id = "adv_p1",
+                            text = "The proposal hinges on whether we can reconcile speed with durability.",
+                            stressDisplay = "The pro-PO-sal HIN-ges on WHE-ther we can RE-con-cile SPEED with du-ra-BI-li-ty.",
+                            phoneticGuide = "thuh pruh-POH-zul HIN-jiz ahn WEH-thur wee kan REK-un-syl SPEED with dur-uh-BIL-uh-tee",
+                            mouthTip = "'Hinges on' beats 'depends on' in strategic talks; 'reconcile' elevates 'balance'. Keep both words in 'speed with durability' evenly weighted.",
+                            focusSound = "Elevated Collocations"
+                        ),
+                        LessonPhrase(
+                            id = "adv_p2",
+                            text = "What looked like a setback in hindsight proved to be an invaluable inflection point.",
+                            stressDisplay = "What looked like a SET-back in HIND-sight proved to be an in-VAL-u-a-ble in-FLEC-tion point.",
+                            phoneticGuide = "wut lukt lyke uh SET-bak in HYND-syte proovd too bee an in-VAL-yoo-uh-bul in-FLEK-shun poynt",
+                            mouthTip = "Anchor 'invaluable' on VAL (meaning priceless, not valueless) and land gently downward on 'point' for storytelling gravity.",
+                            focusSound = "Rhetorical Arc"
+                        ),
+                        LessonPhrase(
+                            id = "adv_p3",
+                            text = "We need clarity over consensus, momentum over perfection, and candor over comfort.",
+                            stressDisplay = "We need CLA-ri-ty over con-SEN-sus, mo-MEN-tum over per-FEC-tion, and CAN-dor over COM-fort.",
+                            phoneticGuide = "wee need KLAIR-uh-tee oh-vur kun-SEN-sus, moh-MEN-tum oh-vur pur-FEK-shun, and KAN-dur oh-vur KUM-furt",
+                            mouthTip = "Use rhythmic tricolon (rule of three): drop your pitch slightly lower on each final beat ('comfort') so the closing lands with punch.",
+                            focusSound = "Tricolon Cadence"
+                        )
+                    )
+                ),
+                LessonItem(
+                    id = "adv_prosody",
+                    trackId = "mastery",
+                    title = "Vocal Authority & Micro-Prosody",
+                    subtitle = "Drop uptalk, sharpen pauses & shift emphasis",
+                    level = "C1–C2",
+                    phrases = listOf(
+                        LessonPhrase(
+                            id = "adv_pr1",
+                            text = "I never said we missed the target — I said we missed the underlying trend.",
+                            stressDisplay = "I NE-ver said we missed the TAR-get — I said we missed the UN-der-ly-ing TREND.",
+                            phoneticGuide = "eye NEV-ur sed wee mist thuh TAR-git — eye sed wee mist thee UN-dur-ly-ing TREND",
+                            mouthTip = "Hold a full half-second silent pause at the dash instead of saying 'uh' or 'um', then drop your tone decisively on 'trend'.",
+                            focusSound = "Strategic Pausing"
+                        ),
+                        LessonPhrase(
+                            id = "adv_pr2",
+                            text = "Here is the trade-off we are actually navigating right now.",
+                            stressDisplay = "HERE'S the TRADE-off we're AC-tu-al-ly NA-vi-gat-ing right NOW.",
+                            phoneticGuide = "heerz thuh TRAYD-awf weer AK-choo-uh-lee NAV-uh-gay-ting ryte NOW",
+                            mouthTip = "Resist ending with rising uptalk ('now?'). Seal the sentence with a firm downward pitch glide to project certainty.",
+                            focusSound = "Eliminating Uptalk"
+                        ),
+                        LessonPhrase(
+                            id = "adv_pr3",
+                            text = "Ambiguity slows teams down far more than an imperfect decision ever will.",
+                            stressDisplay = "Am-bi-GU-i-ty slows teams DOWN far MORE than an im-PER-fect de-CI-sion EV-er will.",
+                            phoneticGuide = "am-buh-GYOO-uh-tee slohz teemz DOWN far MOR than an im-PUR-fikt dee-SIZH-un EV-ur wil",
+                            mouthTip = "Pronounce 'ambiguity' cleanly across 5 beats (am-bi-GYOO-uh-tee) and let 'far more' swell in volume, not pitch.",
+                            focusSound = "Resonant Authority"
+                        )
+                    )
+                )
+            )
+        ),
         LessonTrack(
             id = "everyday",
             title = "Everyday Fluency",

@@ -6,6 +6,7 @@ data class PhraseCopyEs(val focusSound: String, val mouthTip: String)
 
 object LessonSpanishOverlay {
     private val tracksEs: Map<String, TrackCopyEs> = mapOf(
+        "mastery" to TrackCopyEs("Dominio Avanzado (C1–C2)", "Persuasión ejecutiva, matices finos, autoridad vocal y precisión"),
         "everyday" to TrackCopyEs("Fluidez Diaria", "Suena cálido, natural y seguro en conversaciones reales"),
         "sounds" to TrackCopyEs("Sonidos Difíciles", "Domina TH, R vs L, letras mudas y el ritmo del inglés"),
         "career" to TrackCopyEs("Trabajo y Entrevistas", "Practica respuestas claras y profesionales"),
@@ -16,6 +17,10 @@ object LessonSpanishOverlay {
     )
 
     private val lessonsEs: Map<String, LessonCopyEs> = mapOf(
+        "adv_executive" to LessonCopyEs("Firmeza Ejecutiva", "Defiende tu postura con diplomacia", "C1–C2"),
+        "adv_nuance" to LessonCopyEs("Subtexto, Ironía y Matiz", "Domina lo que se insinúa sin decirlo", "C1–C2"),
+        "adv_precision" to LessonCopyEs("Vocabulario de Precisión", "Cambia frases vagas por prosa aguda", "C2"),
+        "adv_prosody" to LessonCopyEs("Autoridad Vocal y Prosodia", "Pausas estratégicas y firmeza tonal", "C1–C2"),
         "ev_greetings" to LessonCopyEs("Charla Natural", "Más allá de los saludos de libro", "Inicial"),
         "ev_comfort" to LessonCopyEs("Dar Opiniones", "Desacuerdos amables y matices", "Intermedio"),
         "sn_th" to LessonCopyEs("Dominar el Sonido TH", "TH suave /θ/ y vibrante /ð/", "Enfoque"),
@@ -36,6 +41,18 @@ object LessonSpanishOverlay {
     )
 
     private val phrasesEs: Map<String, PhraseCopyEs> = mapOf(
+        "adv_e1" to PhraseCopyEs("Firmeza Diplomática", "Cierra 'risk' con tono descendente y haz una breve pausa tras 'here'. 'Be remiss not to' suena ejecutivo sin chocar."),
+        "adv_e2" to PhraseCopyEs("Ritmo Ejecutivo", "Mantén ágil la primera cláusula y baja la velocidad en 'stress-test the assumptions' para liderar la sala."),
+        "adv_e3" to PhraseCopyEs("Encuadre por Contraste", "Marca el contraste entre 'alignment' y 'bandwidth' con pausa en la coma; la fórmula 'X, not Y' da mucha claridad."),
+        "adv_n1" to PhraseCopyEs("Ironía Sutil", "Di 'a bit more eventful' con tono sereno y neutro: ironía clásica para decir que algo salió caótico."),
+        "adv_n2" to PhraseCopyEs("Cambio de Registro", "Nota la estructura 'compelling as it looks', una forma elegante de nivel C2 frente a 'even though'."),
+        "adv_n3" to PhraseCopyEs("Precisión Idiomática", "'Thread the needle' significa acertar con muy poco margen. Pronuncia limpia la 'th' y la 'd' final de 'managed'."),
+        "adv_p1" to PhraseCopyEs("Colocaciones Elevadas", "'Hinges on' supera a 'depends on' en estrategia y 'reconcile' eleva a 'balance'. Equilibra 'speed' y 'durability'."),
+        "adv_p2" to PhraseCopyEs("Arco Retórico", "Acentúa VAL en 'invaluable' (invaluable, no sin valor) y aterriza 'point' con calma y peso narrativo."),
+        "adv_p3" to PhraseCopyEs("Cadencia en Tres", "Regla de tres (tricolon): baja ligeramente el tono al final de cada par para rematar en 'comfort' con fuerza."),
+        "adv_pr1" to PhraseCopyEs("Pausa Estratégica", "Sostén medio segundo de silencio en el guion en lugar de muletillas, y baja el tono firme en 'trend'."),
+        "adv_pr2" to PhraseCopyEs("Sin Entonación Dudosa", "Evita terminar 'now' subiendo la voz como pregunta; sella la frase hacia abajo para proyectar seguridad."),
+        "adv_pr3" to PhraseCopyEs("Autoridad Resonante", "Marca las 5 sílabas de 'ambiguity' y usa volumen — no tono agudo — para enfatizar 'far more'."),
         "ev_g1" to PhraseCopyEs("Habla Conectada", "Une 'catch up' como un solo ritmo: 'katch-UP'. Deja 'you' suave y relajado."),
         "ev_g2" to PhraseCopyEs("Vocal Larga /i:/", "Mantén la doble 'ee' en 'week' y 'treating' brillante con una sonrisa leve."),
         "ev_g3" to PhraseCopyEs("Acento de Palabra", "Suaviza la 'c' de 'appreciate' como 'sh' y sube el tono en 'time'."),

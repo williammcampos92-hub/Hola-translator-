@@ -17,6 +17,7 @@ import com.example.data.ElaraFirestoreRepository
 import com.example.data.FirestoreLessonProgress
 import com.example.data.FirestoreWeakSound
 import com.example.data.LessonCatalog
+import com.example.data.LessonLevelTier
 import com.example.data.LessonProgressEntity
 import com.example.data.OfflineModelStatus
 import com.example.data.OnDeviceTranslatorManager
@@ -429,7 +430,9 @@ class ElaraViewModel(
         activeVoicePurpose = VoicePurpose.COACH_ATTEMPT
         _statusBanner.value = null
         _activeEmotion.value = AvatarEmotion.LISTENING
-        speechController.startListening(settings.value.voiceAccent.locale.toLanguageTag())
+        val langCode = _coachingSession.value?.lesson?.targetLanguageCode ?: "en"
+        val bcp47 = if (langCode == "es") "es-ES" else settings.value.voiceAccent.locale.toLanguageTag()
+        speechController.startListening(bcp47)
     }
 
     fun stopListening() {
@@ -809,7 +812,8 @@ class ElaraViewModel(
         )
         _coachingSession.update { it?.copy(customDrillPhrase = drill, latestEvaluation = null) }
         _activeEmotion.value = AvatarEmotion.ENCOURAGING
-        speakText(drill.text, "en", SpeechSpeed.SLOW)
+        val targetCode = _coachingSession.value?.lesson?.targetLanguageCode ?: "en"
+        speakText(drill.text, targetCode, SpeechSpeed.SLOW)
     }
 
     fun evaluateSpokenAttempt(spokenAttempt: String) {
@@ -886,7 +890,7 @@ class ElaraViewModel(
         }
     }
 
-    fun generateCustomLesson(topic: String) {
+    fun generateCustomLesson(topic: String, levelTier: LessonLevelTier = LessonLevelTier.INTERMEDIATE) {
         val cleanTopic = topic.trim()
         if (cleanTopic.isEmpty()) return
 
@@ -897,7 +901,8 @@ class ElaraViewModel(
             try {
                 val created = aiRepository.generateCustomLesson(
                     topic = cleanTopic,
-                    appLanguage = settings.value.appLanguage
+                    appLanguage = settings.value.appLanguage,
+                    levelTier = levelTier
                 )
                 _customLessons.update { listOf(created) + it }
                 _isGeneratingLesson.value = false

@@ -255,7 +255,8 @@ data class LessonItem(
     val subtitle: String,
     val level: String,
     val phrases: List<LessonPhrase>,
-    val isCustom: Boolean = false
+    val isCustom: Boolean = false,
+    val targetLanguageCode: String = "en"
 )
 
 data class LessonTrack(

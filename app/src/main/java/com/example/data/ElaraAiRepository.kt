@@ -529,19 +529,35 @@ class ElaraAiRepository {
 
     suspend fun generateCustomLesson(
         topic: String,
-        appLanguage: AppLanguage = AppLanguage.ES
+        appLanguage: AppLanguage = AppLanguage.ES,
+        levelTier: LessonLevelTier = LessonLevelTier.INTERMEDIATE
     ): LessonItem {
         val explanationLang = if (appLanguage == AppLanguage.ES) {
-            "Write title, subtitle, and mouthTip in clear Spanish so a native Spanish speaker understands easily, while keeping phrase 'text', 'stressDisplay', and 'phoneticGuide' in English."
+            "Write title, subtitle, and mouthTip in clear Spanish, while keeping phrase 'text', 'stressDisplay', and 'phoneticGuide' in English."
         } else {
             "Write title, subtitle, and mouthTip in clear English."
+        }
+        val levelGuidance = when (levelTier) {
+            LessonLevelTier.BEGINNER -> """
+                Target audience: Beginner (A1–A2) Spanish-first learner building core confidence.
+                Use short, clear everyday sentences. Leverage Spanish cognates, flag false friends, and explain simple vowel/cluster contrasts (ship/sheep, book/boot, s-clusters, -ed endings) inside mouthTip.
+                Set "level" to "Beginner".
+            """.trimIndent()
+            LessonLevelTier.INTERMEDIATE -> """
+                Target audience: Intermediate / Mid-level (B1–B2) speaker moving beyond textbook English.
+                Focus on phrasal verbs, natural contractions/reductions (gonna, could've, kind of), polite opinions, TH / R vs L precision, and smooth connected speech rhythm.
+                Set "level" to "Mid".
+            """.trimIndent()
+            LessonLevelTier.ADVANCED -> """
+                Target audience: C1–C2 near-native bilingual speaker (fluent in English since childhood, aiming for executive polish, rhetorical precision, subtle irony/subtext, and vocal authority).
+                Do NOT include basic beginner phrases, simple vowel charts, or elementary false friends. Focus on diplomatic framing, elevated collocations, contrastive stress, strategic pausing, eliminating uptalk, and register shifting.
+                Set "level" to "C1–C2".
+            """.trimIndent()
         }
         val prompt = """
             Create a practical 4-phrase English speaking and pronunciation mini-lesson for this scenario: "$topic".
             $explanationLang
-            Treat Spanish as a launchpad: when relevant, highlight helpful cognates, warn of false friends, or note vowel/cluster contrasts (ship/sheep, book/boot, s-clusters, -ed endings) inside mouthTip.
-            Include natural everyday phrasing, clear capitalized syllable stress in stressDisplay,
-            easy phoneticGuide (no confusing symbols unless paired with simple sounds), and concrete mouth/tongue/breath tips.
+            $levelGuidance
         """.trimIndent()
 
         val jsonText = streamJson(
@@ -564,8 +580,15 @@ class ElaraAiRepository {
                     text = item.getString("text"),
                     stressDisplay = item.optString("stressDisplay", item.getString("text")),
                     phoneticGuide = item.optString("phoneticGuide", ""),
-                    mouthTip = item.optString("mouthTip", "Speak steadily and relax your jaw on vowel sounds."),
-                    focusSound = item.optString("focusSound", "Natural Rhythm")
+                    mouthTip = item.optString("mouthTip", "Speak steadily and land key words cleanly."),
+                    focusSound = item.optString(
+                        "focusSound",
+                        when (levelTier) {
+                            LessonLevelTier.BEGINNER -> "Clear Vowels"
+                            LessonLevelTier.INTERMEDIATE -> "Connected Speech"
+                            LessonLevelTier.ADVANCED -> "Rhetoric & Prosody"
+                        }
+                    )
                 )
             )
         }
@@ -574,8 +597,22 @@ class ElaraAiRepository {
             id = lessonId,
             trackId = "custom",
             title = obj.optString("title", topic.take(28)),
-            subtitle = obj.optString("subtitle", "Custom AI roleplay lesson"),
-            level = obj.optString("level", "Intermediate"),
+            subtitle = obj.optString(
+                "subtitle",
+                when (levelTier) {
+                    LessonLevelTier.BEGINNER -> "Beginner AI guided lesson"
+                    LessonLevelTier.INTERMEDIATE -> "Mid-level AI roleplay lesson"
+                    LessonLevelTier.ADVANCED -> "Advanced C1–C2 AI coaching"
+                }
+            ),
+            level = obj.optString(
+                "level",
+                when (levelTier) {
+                    LessonLevelTier.BEGINNER -> "Beginner"
+                    LessonLevelTier.INTERMEDIATE -> "Mid"
+                    LessonLevelTier.ADVANCED -> "C1–C2"
+                }
+            ),
             phrases = phrases,
             isCustom = true
         )

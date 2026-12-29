@@ -74,9 +74,11 @@ import com.example.model.SpeechSpeed
 import com.example.model.UserSettings
 import com.example.model.WordStatus
 import com.example.ui.CoachingSessionState
+import com.example.ui.components.ArticulationMapper
 import com.example.ui.components.EmotionPill
 import com.example.ui.components.GlassCard
 import com.example.ui.components.HolographicAvatar
+import com.example.ui.components.MouthMotionCoachCard
 import com.example.ui.i18n.LocalElaraStrings
 import com.example.ui.theme.EmotionListeningTeal
 import com.example.ui.theme.ErrorSurface
@@ -120,6 +122,7 @@ fun CoachingStudioScreen(
     val context = LocalContext.current
     val strings = LocalElaraStrings.current
     var typedAttempt by remember { mutableStateOf("") }
+    var showPreviewMotion by remember(phraseKey(session)) { mutableStateOf(false) }
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -293,6 +296,40 @@ fun CoachingStudioScreen(
                             Text(strings.listenSlow, style = MaterialTheme.typography.labelLarge, color = TextPrimary)
                         }
                     }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    OutlinedButton(
+                        onClick = { showPreviewMotion = !showPreviewMotion },
+                        border = BorderStroke(1.dp, if (showPreviewMotion) accent else GlassBorderSubtle),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.testTag("toggle_preview_mouth_motion")
+                    ) {
+                        Text(
+                            text = if (strings.isSpanish) {
+                                if (showPreviewMotion) "Ocultar guía de boca" else "Ver movimiento de boca"
+                            } else {
+                                if (showPreviewMotion) "Hide mouth guide" else "Watch mouth motion"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (showPreviewMotion) accent else TextSecondary
+                        )
+                    }
+                    AnimatedVisibility(visible = showPreviewMotion) {
+                        val previewTargets = remember(phrase.id, phrase.focusSound) {
+                            ArticulationMapper.buildTargets(
+                                weakSounds = listOf(phrase.focusSound),
+                                flaggedWords = emptyList(),
+                                fallbackFocusSound = phrase.focusSound,
+                                fallbackWord = phrase.text.split(" ").firstOrNull().orEmpty()
+                            )
+                        }
+                        MouthMotionCoachCard(
+                            targets = previewTargets,
+                            accentColor = accent,
+                            onSpeakSlow = { word -> onSpeakPhrase(word, SpeechSpeed.SLOW) },
+                            modifier = Modifier.padding(top = 10.dp)
+                        )
+                    }
                 }
             }
 
@@ -427,6 +464,9 @@ fun CoachingStudioScreen(
                 EvaluationScorecard(
                     aiName = settings.customAiName,
                     eval = eval,
+                    focusSound = phrase.focusSound,
+                    accentColor = accent,
+                    onSpeakSlow = { word -> onSpeakPhrase(word, SpeechSpeed.SLOW) },
                     onLaunchAdaptiveDrill = onLaunchAdaptiveDrill,
                     onNextPhrase = onNextPhrase
                 )
@@ -437,15 +477,28 @@ fun CoachingStudioScreen(
     }
 }
 
+private fun phraseKey(session: CoachingSessionState): String =
+    session.customDrillPhrase?.id ?: "${session.lesson.id}_${session.phraseIndex}"
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EvaluationScorecard(
     aiName: String,
     eval: PronunciationEvaluation,
+    focusSound: String,
+    accentColor: Color,
+    onSpeakSlow: (String) -> Unit,
     onLaunchAdaptiveDrill: () -> Unit,
     onNextPhrase: () -> Unit
 ) {
     val strings = LocalElaraStrings.current
+    val flaggedWords = remember(eval) {
+        eval.wordFeedback
+            .filter { it.status != WordStatus.STRONG }
+            .map { it.word to it.tip }
+    }
+    val hasMistakes = eval.accuracyScore < 92 || flaggedWords.isNotEmpty() || eval.weakSounds.isNotEmpty()
+    var showMotionEvenOnGreatScore by remember(eval) { mutableStateOf(hasMistakes) }
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
         borderColor = eval.emotion.primaryGlow.copy(alpha = 0.6f),
@@ -510,6 +563,39 @@ private fun EvaluationScorecard(
                             color = TextSecondary
                         )
                     }
+                }
+            }
+
+            // Automatic Animated Mouth & Tongue Motion Coach whenever mistakes occur
+            if (showMotionEvenOnGreatScore) {
+                val motionTargets = remember(eval, focusSound) {
+                    ArticulationMapper.buildTargets(
+                        weakSounds = eval.weakSounds,
+                        flaggedWords = flaggedWords,
+                        fallbackFocusSound = focusSound,
+                        fallbackWord = flaggedWords.firstOrNull()?.first
+                            ?: eval.targetPhrase.split(" ").firstOrNull().orEmpty()
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                MouthMotionCoachCard(
+                    targets = motionTargets,
+                    accentColor = if (hasMistakes) eval.emotion.primaryGlow else accentColor,
+                    onSpeakSlow = onSpeakSlow
+                )
+            } else {
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { showMotionEvenOnGreatScore = true },
+                    border = BorderStroke(1.dp, GlassBorderSubtle),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = if (strings.isSpanish) "Ver guía animada de boca" else "Show animated mouth guide",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = accentColor
+                    )
                 }
             }
 
