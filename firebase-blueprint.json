@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "translation": {
+      "title": "Translation",
+      "description": "A saved or historical translation turn with pronunciation notes and emotional tone.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sourceText": { "type": "string" },
+        "sourceLanguage": { "type": "string" },
+        "translatedText": { "type": "string" },
+        "targetLanguage": { "type": "string" },
+        "phoneticGuide": { "type": "string" },
+        "formality": { "type": "string" },
+        "nuanceTip": { "type": "string" },
+        "encouragement": { "type": "string" },
+        "emotion": { "type": "string" },
+        "bookmarked": { "type": "boolean" },
+        "timestampMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "sourceText",
+        "sourceLanguage",
+        "translatedText",
+        "targetLanguage",
+        "phoneticGuide",
+        "formality",
+        "nuanceTip",
+        "encouragement",
+        "emotion",
+        "bookmarked",
+        "timestampMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "lessonProgress": {
+      "title": "LessonProgress",
+      "description": "Per-lesson pronunciation accuracy, fluency, attempts, and completion state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "lessonId": { "type": "string" },
+        "lessonTitle": { "type": "string" },
+        "bestAccuracy": { "type": "integer" },
+        "bestFluency": { "type": "integer" },
+        "attemptsCount": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "lastPracticedMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "lessonId",
+        "lessonTitle",
+        "bestAccuracy",
+        "bestFluency",
+        "attemptsCount",
+        "completed",
+        "lastPracticedMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "weakSound": {
+      "title": "WeakSound",
+      "description": "A tracked pronunciation sound that needs extra practice.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "soundLabel": { "type": "string" },
+        "hitCount": { "type": "integer" },
+        "lastTip": { "type": "string" },
+        "exampleWord": { "type": "string" },
+        "updatedMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "soundLabel",
+        "hitCount",
+        "lastTip",
+        "exampleWord",
+        "updatedMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/users/{userId}/translations/{translationId}": {
+      "schema": "translation",
+      "description": "Private user translation history and bookmarked phrases."
+    },
+    "/users/{userId}/lesson_progress/{lessonId}": {
+      "schema": "lessonProgress",
+      "description": "Private user lesson scores and completion records."
+    },
+    "/users/{userId}/weak_sounds/{soundId}": {
+      "schema": "weakSound",
+      "description": "Private user weak-sound tracker for adaptive coaching."
+    }
+  }
+}

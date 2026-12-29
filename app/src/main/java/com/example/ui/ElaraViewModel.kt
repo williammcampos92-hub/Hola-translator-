@@ -7,16 +7,24 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.R
 import com.example.data.ElaraAiRepository
-import com.example.data.ElaraDatabase
+import com.example.data.ElaraFirestoreRepository
+import com.example.data.FirestoreLessonProgress
+import com.example.data.FirestoreWeakSound
 import com.example.data.LessonCatalog
 import com.example.data.LessonProgressEntity
 import com.example.data.OfflineModelStatus
 import com.example.data.OnDeviceTranslatorManager
-import com.example.data.TranslationEntity
+import com.example.data.OperationType
 import com.example.data.UserPreferences
-import com.example.data.WeakSoundEntity
+import com.example.data.handleFirestoreError
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.example.model.AppLanguage
 import com.example.model.AppTab
 import com.example.model.AvatarEmotion
@@ -41,6 +49,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -79,12 +88,18 @@ data class ProgressSummary(
     val weakSounds: List<WeakSoundSummary> = emptyList()
 )
 
-class ElaraViewModel(application: Application) : AndroidViewModel(application) {
+class ElaraViewModel(
+    application: Application,
+    private val firestoreRepository: ElaraFirestoreRepository,
+    private val currentUserId: String
+) : AndroidViewModel(application) {
 
-    private val dao = ElaraDatabase.getInstance(application).elaraDao()
     private val preferences = UserPreferences(application)
     private val aiRepository = ElaraAiRepository()
     private val onDeviceTranslator = OnDeviceTranslatorManager()
+
+    private val _statusBanner = MutableStateFlow<String?>(null)
+    val statusBanner: StateFlow<String?> = _statusBanner.asStateFlow()
 
     val offlineModelStatus: StateFlow<OfflineModelStatus> = onDeviceTranslator.modelStatus
 
@@ -94,22 +109,48 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
         initialValue = UserSettings()
     )
 
-    val historyTurns: StateFlow<List<TranslationTurn>> = dao.observeHistory()
-        .map { rows -> rows.map { it.toDomain() } }
+    private fun reportStreamError(error: Throwable, path: String) {
+        val fsError = generateSequence(error) { it.cause }
+            .filterIsInstance<FirebaseFirestoreException>()
+            .firstOrNull()
+        if (error is CancellationException && fsError == null) throw error
+        handleFirestoreError(error, OperationType.LIST, path)
+        if (_statusBanner.value == null) {
+            _statusBanner.value = fsError?.localizedMessage ?: error.localizedMessage ?: "Cloud sync unavailable."
+        }
+    }
+
+    val historyTurns: StateFlow<List<TranslationTurn>> = firestoreRepository.observeHistory(currentUserId)
+        .catch { error ->
+            reportStreamError(error, "users/$currentUserId/translations")
+            emit(emptyList())
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val bookmarkedTurns: StateFlow<List<TranslationTurn>> = dao.observeBookmarks()
-        .map { rows -> rows.map { it.toDomain() } }
+    val bookmarkedTurns: StateFlow<List<TranslationTurn>> = historyTurns
+        .map { rows -> rows.filter { it.isBookmarked } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val lessonProgressMap: StateFlow<Map<String, LessonProgressEntity>> = dao.observeLessonProgress()
-        .map { list -> list.associateBy { it.lessonId } }
+    private val lessonProgressFlow = firestoreRepository.observeLessonProgress(currentUserId)
+        .catch { error ->
+            reportStreamError(error, "users/$currentUserId/lesson_progress")
+            emit(emptyList<FirestoreLessonProgress>())
+        }
+
+    private val weakSoundsFlow = firestoreRepository.observeWeakSounds(currentUserId)
+        .catch { error ->
+            reportStreamError(error, "users/$currentUserId/weak_sounds")
+            emit(emptyList<FirestoreWeakSound>())
+        }
+
+    val lessonProgressMap: StateFlow<Map<String, LessonProgressEntity>> = lessonProgressFlow
+        .map { list -> list.map { it.toLessonProgressEntity() }.associateBy { it.lessonId } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val progressSummary: StateFlow<ProgressSummary> = combine(
-        dao.observeLessonProgress(),
-        dao.observeBookmarks(),
-        dao.observeWeakSounds()
+        lessonProgressFlow,
+        bookmarkedTurns,
+        weakSoundsFlow
     ) { lessons, bookmarks, weak ->
         val completed = lessons.count { it.completed }
         val totalAttempts = lessons.sumOf { it.attemptsCount }
@@ -124,14 +165,7 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
             averageAccuracy = avgAcc,
             totalAttempts = totalAttempts,
             savedCount = bookmarks.size,
-            weakSounds = weak.map {
-                WeakSoundSummary(
-                    soundLabel = it.soundLabel,
-                    hitCount = it.hitCount,
-                    lastTip = it.lastTip,
-                    exampleWord = it.exampleWord
-                )
-            }
+            weakSounds = weak.map { it.toSummary() }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProgressSummary())
 
@@ -158,9 +192,6 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _isGeneratingLesson = MutableStateFlow(false)
     val isGeneratingLesson: StateFlow<Boolean> = _isGeneratingLesson.asStateFlow()
-
-    private val _statusBanner = MutableStateFlow<String?>(null)
-    val statusBanner: StateFlow<String?> = _statusBanner.asStateFlow()
 
     private val _livePreviewTranslation = MutableStateFlow("")
     val livePreviewTranslation: StateFlow<String> = _livePreviewTranslation.asStateFlow()
@@ -492,23 +523,7 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 )
 
-                val savedId = dao.insertTranslation(
-                    TranslationEntity(
-                        sourceText = result.sourceText,
-                        sourceLanguage = result.sourceLanguage,
-                        translatedText = result.translatedText,
-                        targetLanguage = result.targetLanguage,
-                        phoneticGuide = result.phoneticGuide,
-                        formality = result.formality,
-                        nuanceTip = result.nuanceTip,
-                        encouragement = result.encouragement,
-                        emotion = result.emotion.name,
-                        isBookmarked = false,
-                        timestampMs = result.timestampMs
-                    )
-                )
-
-                val savedTurn = result.copy(id = savedId, isOfflineInstant = false)
+                val savedTurn = saveTranslationToCloud(result)
                 _conversationTurns.update { list ->
                     if (instantTurnInserted != null) {
                         list.map { if (it.id == tempId) savedTurn else it }
@@ -525,26 +540,14 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: TimeoutCancellationException) {
                 Log.e(TAG, "Translation timed out", e)
                 if (instantTurnInserted != null) {
-                    val persistedOffline = instantTurnInserted.copy(
-                        nuanceTip = "Offline instant translation (AI nuance timed out)."
-                    )
-                    val savedId = dao.insertTranslation(
-                        TranslationEntity(
-                            sourceText = persistedOffline.sourceText,
-                            sourceLanguage = persistedOffline.sourceLanguage,
-                            translatedText = persistedOffline.translatedText,
-                            targetLanguage = persistedOffline.targetLanguage,
-                            phoneticGuide = "",
+                    val persistedOffline = saveTranslationToCloud(
+                        instantTurnInserted.copy(
                             formality = "Offline",
-                            nuanceTip = persistedOffline.nuanceTip,
-                            encouragement = "",
-                            emotion = persistedOffline.emotion.name,
-                            isBookmarked = false,
-                            timestampMs = persistedOffline.timestampMs
+                            nuanceTip = "Offline instant translation (AI nuance timed out)."
                         )
                     )
                     _conversationTurns.update { list ->
-                        list.map { if (it.id == tempId) persistedOffline.copy(id = savedId) else it }
+                        list.map { if (it.id == tempId) persistedOffline else it }
                     }
                     _aiState.value = AiTaskState.Idle
                     _statusBanner.value = "Showing offline translation — connect for AI nuance & coaching."
@@ -559,26 +562,14 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 Log.e(TAG, "Translation failed", e)
                 if (instantTurnInserted != null) {
-                    val persistedOffline = instantTurnInserted.copy(
-                        nuanceTip = "Offline instant translation (connect for AI coaching)."
-                    )
-                    val savedId = dao.insertTranslation(
-                        TranslationEntity(
-                            sourceText = persistedOffline.sourceText,
-                            sourceLanguage = persistedOffline.sourceLanguage,
-                            translatedText = persistedOffline.translatedText,
-                            targetLanguage = persistedOffline.targetLanguage,
-                            phoneticGuide = "",
+                    val persistedOffline = saveTranslationToCloud(
+                        instantTurnInserted.copy(
                             formality = "Offline",
-                            nuanceTip = persistedOffline.nuanceTip,
-                            encouragement = "",
-                            emotion = persistedOffline.emotion.name,
-                            isBookmarked = false,
-                            timestampMs = persistedOffline.timestampMs
+                            nuanceTip = "Offline instant translation (connect for AI coaching)."
                         )
                     )
                     _conversationTurns.update { list ->
-                        list.map { if (it.id == tempId) persistedOffline.copy(id = savedId) else it }
+                        list.map { if (it.id == tempId) persistedOffline else it }
                     }
                     _aiState.value = AiTaskState.Idle
                     _statusBanner.value = "Showing offline translation — connect for AI nuance & coaching."
@@ -628,22 +619,8 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
                     aiName = current.customAiName,
                     coachTone = current.coachTone
                 )
-                val savedId = dao.insertTranslation(
-                    TranslationEntity(
-                        sourceText = result.sourceText,
-                        sourceLanguage = result.sourceLanguage,
-                        translatedText = result.translatedText,
-                        targetLanguage = result.targetLanguage,
-                        phoneticGuide = result.phoneticGuide,
-                        formality = result.formality,
-                        nuanceTip = result.nuanceTip,
-                        encouragement = result.encouragement,
-                        emotion = result.emotion.name,
-                        isBookmarked = false,
-                        timestampMs = result.timestampMs
-                    )
-                )
-                _conversationTurns.update { listOf(result.copy(id = savedId)) + it }
+                val savedTurn = saveTranslationToCloud(result)
+                _conversationTurns.update { listOf(savedTurn) + it }
                 _aiState.value = AiTaskState.Idle
                 _activeEmotion.value = result.emotion
             } catch (e: CancellationException) {
@@ -693,22 +670,8 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
                     aiName = current.customAiName,
                     coachTone = current.coachTone
                 )
-                val savedId = dao.insertTranslation(
-                    TranslationEntity(
-                        sourceText = result.sourceText,
-                        sourceLanguage = result.sourceLanguage,
-                        translatedText = result.translatedText,
-                        targetLanguage = result.targetLanguage,
-                        phoneticGuide = result.phoneticGuide,
-                        formality = result.formality,
-                        nuanceTip = result.nuanceTip,
-                        encouragement = result.encouragement,
-                        emotion = result.emotion.name,
-                        isBookmarked = false,
-                        timestampMs = result.timestampMs
-                    )
-                )
-                _conversationTurns.update { listOf(result.copy(id = savedId)) + it }
+                val savedTurn = saveTranslationToCloud(result)
+                _conversationTurns.update { listOf(savedTurn) + it }
                 _aiState.value = AiTaskState.Idle
                 _activeEmotion.value = result.emotion
             } catch (e: CancellationException) {
@@ -723,22 +686,51 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private suspend fun saveTranslationToCloud(turn: TranslationTurn): TranslationTurn {
+        val result = firestoreRepository.createTranslation(turn.copy(isOfflineInstant = false))
+        return result.fold(
+            onSuccess = { docId ->
+                val stableId = docId.hashCode().toLong().let { raw ->
+                    if (raw == 0L) turn.timestampMs else kotlin.math.abs(raw).coerceAtLeast(1L)
+                }
+                turn.copy(id = stableId, docId = docId, isOfflineInstant = false)
+            },
+            onFailure = { err ->
+                _statusBanner.value = err.localizedMessage ?: "Could not sync translation to cloud."
+                turn.copy(isOfflineInstant = false)
+            }
+        )
+    }
+
     fun toggleBookmark(turn: TranslationTurn) {
         viewModelScope.launch {
             val newValue = !turn.isBookmarked
-            if (turn.id > 0L) {
-                dao.updateBookmark(turn.id, newValue)
-            }
             _conversationTurns.update { list ->
-                list.map { if (it.id == turn.id) it.copy(isBookmarked = newValue) else it }
+                list.map {
+                    val match = if (turn.docId.isNotBlank()) it.docId == turn.docId else it.id == turn.id
+                    if (match) it.copy(isBookmarked = newValue) else it
+                }
+            }
+            if (turn.docId.isNotBlank()) {
+                firestoreRepository.updateBookmark(turn.docId, newValue).onFailure { err ->
+                    _statusBanner.value = err.localizedMessage ?: "Could not update bookmark."
+                }
             }
         }
     }
 
-    fun deleteHistoryItem(id: Long) {
+    fun deleteHistoryItem(turn: TranslationTurn) {
         viewModelScope.launch {
-            dao.deleteTranslation(id)
-            _conversationTurns.update { list -> list.filterNot { it.id == id } }
+            if (turn.docId.isNotBlank()) {
+                firestoreRepository.deleteTranslation(turn.docId).onFailure { err ->
+                    _statusBanner.value = err.localizedMessage ?: "Could not delete item."
+                }
+            }
+            _conversationTurns.update { list ->
+                list.filterNot {
+                    if (turn.docId.isNotBlank()) it.docId == turn.docId else it.id == turn.id
+                }
+            }
         }
     }
 
@@ -847,23 +839,15 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 _activeEmotion.value = evaluation.emotion
 
-                // Persist lesson score locally in Room
-                val existing = dao.getLessonProgress(session.lesson.id)
-                val bestAcc = maxOf(existing?.bestAccuracy ?: 0, evaluation.accuracyScore)
-                val bestFlu = maxOf(existing?.bestFluency ?: 0, evaluation.fluencyScore)
-                val attempts = (existing?.attemptsCount ?: 0) + 1
-                val completed = (existing?.completed == true) || evaluation.accuracyScore >= 75
-                dao.upsertLessonProgress(
-                    LessonProgressEntity(
-                        lessonId = session.lesson.id,
-                        lessonTitle = session.lesson.title,
-                        bestAccuracy = bestAcc,
-                        bestFluency = bestFlu,
-                        attemptsCount = attempts,
-                        completed = completed,
-                        lastPracticedMs = System.currentTimeMillis()
-                    )
-                )
+                // Persist lesson score in Firestore
+                firestoreRepository.recordLessonAttempt(
+                    rawLessonId = session.lesson.id,
+                    lessonTitle = session.lesson.title,
+                    accuracyScore = evaluation.accuracyScore,
+                    fluencyScore = evaluation.fluencyScore
+                ).onFailure { err ->
+                    _statusBanner.value = err.localizedMessage ?: "Could not sync lesson score."
+                }
 
                 // Track weak sounds for adaptive coaching in Library
                 if (evaluation.accuracyScore < 92) {
@@ -876,15 +860,10 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
                         ?: phrase.mouthTip
 
                     evaluation.weakSounds.forEach { soundLabel ->
-                        val prev = dao.getWeakSound(soundLabel)
-                        dao.upsertWeakSound(
-                            WeakSoundEntity(
-                                soundLabel = soundLabel,
-                                hitCount = (prev?.hitCount ?: 0) + 1,
-                                lastTip = tip,
-                                exampleWord = sampleWord,
-                                updatedMs = System.currentTimeMillis()
-                            )
+                        firestoreRepository.recordWeakSound(
+                            soundLabel = soundLabel,
+                            tip = tip,
+                            exampleWord = sampleWord
                         )
                     }
                 }
@@ -943,5 +922,20 @@ class ElaraViewModel(application: Application) : AndroidViewModel(application) {
         super.onCleared()
         speechController.release()
         onDeviceTranslator.release()
+    }
+
+    companion object {
+        fun factory(application: Application, uid: String): ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer {
+                    val dbId = application.getString(R.string.firestore_database_id)
+                    val db = FirebaseFirestore.getInstance(dbId)
+                    ElaraViewModel(
+                        application = application,
+                        firestoreRepository = ElaraFirestoreRepository(db),
+                        currentUserId = uid
+                    )
+                }
+            }
     }
 }

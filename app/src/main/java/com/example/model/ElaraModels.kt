@@ -201,6 +201,7 @@ enum class SpeechSpeed(val label: String, val rate: Float) {
 
 data class TranslationTurn(
     val id: Long = 0L,
+    val docId: String = "",
     val sourceText: String,
     val sourceLanguage: String,
     val translatedText: String,

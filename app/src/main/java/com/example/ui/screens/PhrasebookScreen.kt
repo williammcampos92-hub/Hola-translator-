@@ -66,7 +66,7 @@ fun PhrasebookScreen(
     onSpeakTurn: (TranslationTurn, SpeechSpeed?) -> Unit,
     onBookmarkTurn: (TranslationTurn) -> Unit,
     onPracticeTurn: (TranslationTurn) -> Unit,
-    onDeleteItem: (Long) -> Unit,
+    onDeleteItem: (TranslationTurn) -> Unit,
     onPracticeWeakSound: (WeakSoundSummary) -> Unit,
     onOpenSettings: () -> Unit
 ) {
@@ -305,7 +305,7 @@ fun PhrasebookScreen(
                         contentPadding = PaddingValues(bottom = 20.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        items(filtered, key = { it.id }) { turn ->
+                        items(filtered, key = { it.docId.ifBlank { "${it.id}_${it.timestampMs}" } }) { turn ->
                             Column {
                                 TranslationTurnCard(
                                     turn = turn,
@@ -318,7 +318,7 @@ fun PhrasebookScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.End
                                 ) {
-                                    IconButton(onClick = { onDeleteItem(turn.id) }) {
+                                    IconButton(onClick = { onDeleteItem(turn) }) {
                                         Icon(
                                             imageVector = Icons.Filled.Delete,
                                             contentDescription = "Delete saved item",

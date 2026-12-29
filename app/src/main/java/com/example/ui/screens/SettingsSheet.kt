@@ -17,10 +17,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -78,7 +81,10 @@ fun SettingsSheet(
     onToggleTwoWay: () -> Unit,
     onToggleHybrid: () -> Unit,
     onDownloadOfflinePack: () -> Unit,
-    onGlowChange: (Float) -> Unit
+    onGlowChange: (Float) -> Unit,
+    userDisplayName: String? = null,
+    userEmail: String? = null,
+    onSignOut: () -> Unit = {}
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var nameDraft by remember(settings.customAiName) { mutableStateOf(settings.customAiName) }
@@ -430,6 +436,73 @@ fun SettingsSheet(
                             text = strings.liveCallDesc,
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                borderColor = GlassBorderSubtle,
+                cornerRadius = 16
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.AccountCircle,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Column {
+                            Text(
+                                text = strings.accountTitle,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = userDisplayName?.takeIf { it.isNotBlank() }
+                                    ?: userEmail?.takeIf { it.isNotBlank() }
+                                    ?: strings.signedInDefault,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                            if (!userDisplayName.isNullOrBlank() && !userEmail.isNullOrBlank()) {
+                                Text(
+                                    text = userEmail,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TextSecondary
+                                )
+                            }
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = onSignOut,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.testTag("sign_out_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Logout,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.size(6.dp))
+                        Text(
+                            text = strings.signOutBtn,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = accent
                         )
                     }
                 }

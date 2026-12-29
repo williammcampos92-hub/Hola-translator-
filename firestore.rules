@@ -1,0 +1,230 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper functions ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_.-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidEmotion(emotion) {
+      return emotion in [
+        'SERENE',
+        'LISTENING',
+        'THINKING',
+        'ENCOURAGING',
+        'HAPPY',
+        'CURIOUS',
+        'PROUD',
+        'CONCERNED'
+      ];
+    }
+
+    function isValidTranslation(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'sourceText',
+          'sourceLanguage',
+          'translatedText',
+          'targetLanguage',
+          'phoneticGuide',
+          'formality',
+          'nuanceTip',
+          'encouragement',
+          'emotion',
+          'bookmarked',
+          'timestampMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'sourceText',
+          'sourceLanguage',
+          'translatedText',
+          'targetLanguage',
+          'phoneticGuide',
+          'formality',
+          'nuanceTip',
+          'encouragement',
+          'emotion',
+          'bookmarked',
+          'timestampMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && data.sourceText is string && data.sourceText.size() >= 1 && data.sourceText.size() <= 5000
+        && data.sourceLanguage is string && data.sourceLanguage.size() >= 1 && data.sourceLanguage.size() <= 20
+        && data.translatedText is string && data.translatedText.size() >= 1 && data.translatedText.size() <= 5000
+        && data.targetLanguage is string && data.targetLanguage.size() >= 1 && data.targetLanguage.size() <= 20
+        && data.phoneticGuide is string && data.phoneticGuide.size() <= 2000
+        && data.formality is string && data.formality.size() <= 120
+        && data.nuanceTip is string && data.nuanceTip.size() <= 2000
+        && data.encouragement is string && data.encouragement.size() <= 1000
+        && data.emotion is string && isValidEmotion(data.emotion)
+        && data.bookmarked is bool
+        && data.timestampMs is int && data.timestampMs > 0
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLessonProgress(data, userId, lessonId) {
+      return data.keys().hasAll([
+          'userId',
+          'lessonId',
+          'lessonTitle',
+          'bestAccuracy',
+          'bestFluency',
+          'attemptsCount',
+          'completed',
+          'lastPracticedMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'lessonId',
+          'lessonTitle',
+          'bestAccuracy',
+          'bestFluency',
+          'attemptsCount',
+          'completed',
+          'lastPracticedMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && data.lessonId is string && data.lessonId == lessonId && data.lessonId.size() >= 1 && data.lessonId.size() <= 120
+        && data.lessonTitle is string && data.lessonTitle.size() >= 1 && data.lessonTitle.size() <= 200
+        && data.bestAccuracy is int && data.bestAccuracy >= 0 && data.bestAccuracy <= 100
+        && data.bestFluency is int && data.bestFluency >= 0 && data.bestFluency <= 100
+        && data.attemptsCount is int && data.attemptsCount >= 0 && data.attemptsCount <= 100000
+        && data.completed is bool
+        && data.lastPracticedMs is int && data.lastPracticedMs > 0
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWeakSound(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'soundLabel',
+          'hitCount',
+          'lastTip',
+          'exampleWord',
+          'updatedMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'soundLabel',
+          'hitCount',
+          'lastTip',
+          'exampleWord',
+          'updatedMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && data.soundLabel is string && data.soundLabel.size() >= 1 && data.soundLabel.size() <= 160
+        && data.hitCount is int && data.hitCount >= 0 && data.hitCount <= 100000
+        && data.lastTip is string && data.lastTip.size() <= 1000
+        && data.exampleWord is string && data.exampleWord.size() <= 200
+        && data.updatedMs is int && data.updatedMs > 0
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- User-scoped collections ---
+    match /users/{userId} {
+
+      match /translations/{translationId} {
+        allow get: if isOwner(userId) && isValidId(translationId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidId(translationId)
+          && isValidTranslation(incoming(), userId);
+        allow update: if isOwner(userId)
+          && isValidId(translationId)
+          && isValidTranslation(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'bookmarked',
+            'nuanceTip',
+            'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(translationId);
+      }
+
+      match /lesson_progress/{lessonId} {
+        allow get: if isOwner(userId) && isValidId(lessonId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidId(lessonId)
+          && isValidLessonProgress(incoming(), userId, lessonId);
+        allow update: if isOwner(userId)
+          && isValidId(lessonId)
+          && isValidLessonProgress(incoming(), userId, lessonId)
+          && incoming().userId == existing().userId
+          && incoming().lessonId == existing().lessonId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'lessonTitle',
+            'bestAccuracy',
+            'bestFluency',
+            'attemptsCount',
+            'completed',
+            'lastPracticedMs',
+            'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(lessonId);
+      }
+
+      match /weak_sounds/{soundId} {
+        allow get: if isOwner(userId) && isValidId(soundId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidId(soundId)
+          && isValidWeakSound(incoming(), userId);
+        allow update: if isOwner(userId)
+          && isValidId(soundId)
+          && isValidWeakSound(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().soundLabel == existing().soundLabel
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'hitCount',
+            'lastTip',
+            'exampleWord',
+            'updatedMs',
+            'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(soundId);
+      }
+    }
+  }
+}

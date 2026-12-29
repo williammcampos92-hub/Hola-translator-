@@ -115,7 +115,19 @@ data class ElaraStrings(
     val downloadBtn: String,
     val glowIntensityTitle: (Int) -> String,
     val liveCallTitle: String,
-    val liveCallDesc: String
+    val liveCallDesc: String,
+    // Auth & Cloud Account
+    val authTitle: String,
+    val authSubtitle: String,
+    val authFeatureSync: String,
+    val authFeaturePronunciation: String,
+    val authFeatureProgress: String,
+    val authSignInButton: String,
+    val authSigningIn: String,
+    val authErrorGeneric: String,
+    val accountTitle: String,
+    val signedInDefault: String,
+    val signOutBtn: String
 ) {
     fun tabLabel(tab: AppTab): String = when (tab) {
         AppTab.CONVERSE -> navConverse
@@ -196,7 +208,7 @@ val englishStrings = ElaraStrings(
     targetDrill = "Target Drill",
     nextPhrase = "Next Phrase",
     libraryTitle = "Library & Progress",
-    librarySubtitle = "Saved locally on device",
+    librarySubtitle = "Synced to your account",
     savedTab = { "Saved ($it)" },
     historyTab = { "History ($it)" },
     progressTab = "Progress",
@@ -230,7 +242,18 @@ val englishStrings = ElaraStrings(
     downloadBtn = "Download",
     glowIntensityTitle = { "Hologram Glow Intensity ($it%)" },
     liveCallTitle = "About Live Phone Call Translation",
-    liveCallDesc = "Android blocks third-party apps from intercepting cellular call audio. For two-party conversations, place your phone on speakerphone or talk side-by-side with Two-Way Live Mode turned on."
+    liveCallDesc = "Android blocks third-party apps from intercepting cellular call audio. For two-party conversations, place your phone on speakerphone or talk side-by-side with Two-Way Live Mode turned on.",
+    authTitle = "Welcome to Elara",
+    authSubtitle = "Sign in with Google to save your translations, lessons, and pronunciation progress across devices.",
+    authFeatureSync = "Cloud-synced history & bookmarked phrases",
+    authFeaturePronunciation = "Guided English ↔ Spanish vowel & cognate coaching",
+    authFeatureProgress = "Personal accuracy stats & weak-sound tracker",
+    authSignInButton = "Continue with Google",
+    authSigningIn = "Signing in...",
+    authErrorGeneric = "Could not sign in right now. Please try again.",
+    accountTitle = "Cloud Account",
+    signedInDefault = "Signed in with Google",
+    signOutBtn = "Sign out"
 )
 
 val spanishStrings = ElaraStrings(
@@ -305,7 +328,7 @@ val spanishStrings = ElaraStrings(
     targetDrill = "Refuerzo",
     nextPhrase = "Siguiente Frase",
     libraryTitle = "Biblioteca y Progreso",
-    librarySubtitle = "Guardado en tu dispositivo",
+    librarySubtitle = "Sincronizado con tu cuenta",
     savedTab = { "Guardados ($it)" },
     historyTab = { "Historial ($it)" },
     progressTab = "Progreso",
@@ -339,7 +362,18 @@ val spanishStrings = ElaraStrings(
     downloadBtn = "Descargar",
     glowIntensityTitle = { "Intensidad del Brillo ($it%)" },
     liveCallTitle = "Sobre Traducción en Llamadas",
-    liveCallDesc = "Android bloquea que apps externas capturen el audio de llamadas celulares. Para conversar entre dos personas, pon el teléfono en altavoz o usa el Modo Doble Vía."
+    liveCallDesc = "Android bloquea que apps externas capturen el audio de llamadas celulares. Para conversar entre dos personas, pon el teléfono en altavoz o usa el Modo Doble Vía.",
+    authTitle = "Bienvenido a Elara",
+    authSubtitle = "Inicia sesión con Google para guardar tus traducciones, clases y progreso en todos tus dispositivos.",
+    authFeatureSync = "Historial y frases guardadas sincronizados en la nube",
+    authFeaturePronunciation = "Práctica guiada de vocales y cognados inglés ↔ español",
+    authFeatureProgress = "Estadísticas de precisión y sonidos por mejorar",
+    authSignInButton = "Continuar con Google",
+    authSigningIn = "Iniciando sesión...",
+    authErrorGeneric = "No se pudo iniciar sesión. Inténtalo de nuevo.",
+    accountTitle = "Cuenta en la Nube",
+    signedInDefault = "Sesión iniciada con Google",
+    signOutBtn = "Cerrar sesión"
 )
 
 fun stringsFor(language: AppLanguage): ElaraStrings = when (language) {

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-elara-94ae373c-8910-4e95-a91d-7c5d10e26333</string>
     <string name="recaptcha_site_key" translatable="false">6LcPG1MuAAAAAFPThQkwHzSngkSTyQz4Gd0SrFLF</string>
 </resources>

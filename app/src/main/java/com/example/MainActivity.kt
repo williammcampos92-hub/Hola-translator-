@@ -1,5 +1,6 @@
 package com.example
 
+import android.app.Application
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -31,21 +32,34 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.data.UserPreferences
+import com.example.model.AppLanguage
 import com.example.model.AppTab
 import com.example.model.AvatarEmotion
 import com.example.model.SpeechSpeed
 import com.example.ui.ElaraViewModel
+import com.example.ui.auth.attemptAutoSignIn
+import com.example.ui.auth.signOutUser
 import com.example.ui.components.HoloChamberBackground
 import com.example.ui.i18n.LocalElaraStrings
 import com.example.ui.i18n.stringsFor
+import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.CoachingStudioScreen
 import com.example.ui.screens.ConverseScreen
 import com.example.ui.screens.LessonsScreen
@@ -55,6 +69,11 @@ import com.example.ui.theme.ChamberNavy
 import com.example.ui.theme.ElaraTheme
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.VoidBlack
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.auth
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,14 +85,70 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             ElaraTheme {
-                ElaraApp()
+                ElaraRoot()
             }
         }
     }
 }
 
 @Composable
-fun ElaraApp(viewModel: ElaraViewModel = viewModel()) {
+fun ElaraRoot() {
+    val context = LocalContext.current
+    val application = context.applicationContext as Application
+    val scope = rememberCoroutineScope()
+    val auth = remember { Firebase.auth }
+    var currentUser by remember { mutableStateOf<FirebaseUser?>(auth.currentUser) }
+    val preferences = remember(application) { UserPreferences(application) }
+    val preAuthSettings by preferences.settingsFlow.collectAsStateWithLifecycle(initialValue = com.example.model.UserSettings())
+
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+            currentUser = firebaseAuth.currentUser
+        }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
+    }
+
+    LaunchedEffect(Unit) {
+        if (auth.currentUser == null) {
+            attemptAutoSignIn(context)
+        }
+    }
+
+    val user = currentUser
+    if (user == null) {
+        AuthScreen(
+            appLanguage = preAuthSettings.appLanguage,
+            onSelectAppLanguage = { lang: AppLanguage ->
+                scope.launch { preferences.updateAppLanguage(lang) }
+            }
+        )
+    } else {
+        key(user.uid) {
+            val vm: ElaraViewModel = viewModel(
+                key = user.uid,
+                factory = ElaraViewModel.factory(application, user.uid)
+            )
+            ElaraApp(
+                viewModel = vm,
+                userDisplayName = user.displayName,
+                userEmail = user.email,
+                onSignOut = {
+                    vm.setSettingsVisible(false)
+                    scope.launch { signOutUser(context) }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+fun ElaraApp(
+    viewModel: ElaraViewModel,
+    userDisplayName: String? = null,
+    userEmail: String? = null,
+    onSignOut: () -> Unit = {}
+) {
     val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val activeEmotion by viewModel.activeEmotion.collectAsStateWithLifecycle()
@@ -322,7 +397,10 @@ fun ElaraApp(viewModel: ElaraViewModel = viewModel()) {
             onToggleTwoWay = viewModel::toggleTwoWayAutoDetect,
             onToggleHybrid = viewModel::toggleHybridMode,
             onDownloadOfflinePack = viewModel::downloadOfflinePackNow,
-            onGlowChange = viewModel::setGlowIntensity
+            onGlowChange = viewModel::setGlowIntensity,
+            userDisplayName = userDisplayName,
+            userEmail = userEmail,
+            onSignOut = onSignOut
         )
     }
     }
