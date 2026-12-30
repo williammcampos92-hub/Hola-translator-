@@ -59,6 +59,31 @@ private val ViceSunsetColorScheme = darkColorScheme(
     onErrorContainer = TextPrimary
 )
 
+private val ColombiaTricolorColorScheme = darkColorScheme(
+    primary = ColombiaGold,
+    onPrimary = VoidBlack,
+    primaryContainer = ColombiaFlagBlue,
+    onPrimaryContainer = TextPrimary,
+    secondary = ColombiaBlue,
+    onSecondary = TextPrimary,
+    secondaryContainer = ColombiaNightSurface,
+    onSecondaryContainer = TextPrimary,
+    tertiary = ColombiaRed,
+    onTertiary = TextPrimary,
+    background = ColombiaDeepBlue,
+    onBackground = TextPrimary,
+    surface = ColombiaNightSurface,
+    onSurface = TextPrimary,
+    surfaceVariant = ColombiaGlassElevated,
+    onSurfaceVariant = TextSecondary,
+    outline = ColombiaOutline,
+    outlineVariant = ColombiaOutlineSubtle,
+    error = StatusMissed,
+    onError = VoidBlack,
+    errorContainer = ErrorSurface,
+    onErrorContainer = TextPrimary
+)
+
 val ElaraShapes = Shapes(
     small = RoundedCornerShape(10.dp),
     medium = RoundedCornerShape(16.dp),
@@ -73,6 +98,7 @@ fun ElaraTheme(
 ) {
     val scheme = when (themePreset) {
         HoloThemePreset.VICE_SUNSET -> ViceSunsetColorScheme
+        HoloThemePreset.COLOMBIA_TRICOLOR -> ColombiaTricolorColorScheme
         else -> ElaraDarkColorScheme.copy(
             primary = themePreset.primaryColor,
             secondary = themePreset.secondaryColor,

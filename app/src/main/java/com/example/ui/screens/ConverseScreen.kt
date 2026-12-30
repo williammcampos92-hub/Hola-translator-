@@ -128,6 +128,7 @@ fun ConverseScreen(
     onSelectTargetLang: (String) -> Unit,
     onToggleTwoWay: () -> Unit,
     onToggleAutoSpeak: () -> Unit,
+    onSelectAppLanguage: (com.example.model.AppLanguage) -> Unit = {},
     onOpenSettings: () -> Unit,
     onStartListening: () -> Unit,
     onStopListening: () -> Unit,
@@ -210,7 +211,16 @@ fun ConverseScreen(
                     color = TextSecondary
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                com.example.ui.components.AppLanguageToggle(
+                    currentLanguage = settings.appLanguage,
+                    accentColor = settings.holoTheme.primaryColor,
+                    onToggle = onSelectAppLanguage,
+                    modifier = Modifier.testTag("converse_lang_toggle")
+                )
                 if (turns.isNotEmpty()) {
                     IconButton(
                         onClick = onClearChat,
@@ -231,7 +241,7 @@ fun ConverseScreen(
                     Icon(
                         imageVector = Icons.Filled.Settings,
                         contentDescription = "Voice and hologram settings",
-                        tint = HoloCyan,
+                        tint = settings.holoTheme.accentGlowColor,
                         modifier = Modifier.size(22.dp)
                     )
                 }

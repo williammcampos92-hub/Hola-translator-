@@ -107,6 +107,8 @@ fun LessonsScreen(
     onSpeakSample: (String, String) -> Unit,
     onCreateCustomLesson: (String, LessonLevelTier) -> Unit,
     onPracticeWeakSound: (WeakSoundSummary) -> Unit,
+    appLanguage: com.example.model.AppLanguage = com.example.model.AppLanguage.ES,
+    onSelectAppLanguage: (com.example.model.AppLanguage) -> Unit = {},
     onOpenSettings: () -> Unit
 ) {
     val strings = LocalElaraStrings.current
@@ -158,7 +160,16 @@ fun LessonsScreen(
                     color = accentColor
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                com.example.ui.components.AppLanguageToggle(
+                    currentLanguage = appLanguage,
+                    accentColor = accentColor,
+                    onToggle = onSelectAppLanguage,
+                    modifier = Modifier.testTag("lessons_lang_toggle")
+                )
                 IconButton(
                     onClick = { showCreateDialog = true },
                     modifier = Modifier.testTag("create_custom_lesson_button")
@@ -529,13 +540,14 @@ fun LessonsScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Column {
+                            val isSpanishClass = courseLanguage == "es"
                             Text(
-                                text = LessonSpanishOverlay.trackTitle(track.id, track.title, strings.isSpanish),
+                                text = LessonSpanishOverlay.trackTitle(track.id, track.title, isSpanishClass),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = TextPrimary
                             )
                             Text(
-                                text = LessonSpanishOverlay.trackDescription(track.id, track.description, strings.isSpanish),
+                                text = LessonSpanishOverlay.trackDescription(track.id, track.description, isSpanishClass),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary
                             )
@@ -701,8 +713,9 @@ private fun LessonCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val isSpanishLesson = lesson.targetLanguageCode.equals("es", ignoreCase = true)
                     Text(
-                        text = LessonSpanishOverlay.lessonTitle(lesson.id, lesson.title, strings.isSpanish),
+                        text = LessonSpanishOverlay.lessonTitle(lesson.id, lesson.title, isSpanishLesson),
                         style = MaterialTheme.typography.titleSmall,
                         color = TextPrimary
                     )
@@ -711,15 +724,16 @@ private fun LessonCard(
                         color = accentColor.copy(alpha = 0.14f)
                     ) {
                         Text(
-                            text = LessonSpanishOverlay.lessonLevel(lesson.id, lesson.level, strings.isSpanish),
+                            text = LessonSpanishOverlay.lessonLevel(lesson.id, lesson.level, isSpanishLesson),
                             style = MaterialTheme.typography.labelSmall,
                             color = accentColor,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                         )
                     }
                 }
+                val isSpanishLessonSub = lesson.targetLanguageCode.equals("es", ignoreCase = true)
                 Text(
-                    text = "${LessonSpanishOverlay.lessonSubtitle(lesson.id, lesson.subtitle, strings.isSpanish)} • ${strings.drillsLabel(lesson.phrases.size)}",
+                    text = "${LessonSpanishOverlay.lessonSubtitle(lesson.id, lesson.subtitle, isSpanishLessonSub)} • ${strings.drillsLabel(lesson.phrases.size)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )

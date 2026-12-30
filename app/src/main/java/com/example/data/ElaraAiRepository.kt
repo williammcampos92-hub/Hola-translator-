@@ -310,7 +310,7 @@ class ElaraAiRepository {
             "Translate ${sourceLang.name}->${targetLang.name}."
         }
         val coachingLangInstruction = if (appLanguage == AppLanguage.ES) {
-            "Write nuanceTip and encouragement in warm, natural Spanish (keep translatedText in the target language)."
+            "Write nuanceTip and encouragement in warm, melodic, articulate Colombian Spanish (es-CO) inspired by Colombia's celebrated literary and cultural poise (polite warmth like '¡Con mucho gusto!' or '¡Qué maravilla!' when natural, keeping translatedText in the target language)."
         } else {
             "Write nuanceTip and encouragement in warm, natural English."
         }
@@ -463,20 +463,30 @@ class ElaraAiRepository {
         coachTone: CoachTone = CoachTone.ENCOURAGING,
         appLanguage: AppLanguage = AppLanguage.ES
     ): PronunciationEvaluation {
-        val feedbackLangNote = if (appLanguage == AppLanguage.ES) {
-            "Write coachFeedback and wordFeedback tips in warm, clear Spanish while keeping the target words in English."
+        val isSpanishClass = appLanguage == AppLanguage.ES
+        val feedbackLangNote = if (isSpanishClass) {
+            "Act as $aiName, an inspiring Colombian Spanish educator modeled on Colombia's rich literary and journalistic tradition (warm, clear, melodic Andean Colombian Spanish es-CO, subtle natural expressions like '¡Qué buen trabajo!' or '¡Con mucho gusto!', never exaggerated slang). Write coachFeedback and wordFeedback tips in clear, warm Colombian Spanish."
         } else {
-            "Write coachFeedback and wordFeedback tips in warm, clear English."
+            "Act as $aiName, an English pronunciation coach with a ${coachTone.instruction} style. Write coachFeedback and wordFeedback tips in warm, clear English."
         }
         val prompt = buildString {
-            appendLine("Act as $aiName, an English pronunciation coach with a ${coachTone.instruction} style.")
             appendLine(feedbackLangNote)
-            appendLine("Evaluate an English learner's spoken attempt.")
-            appendLine("Target English phrase: \"$targetPhrase\"")
+            appendLine("Coaching tone: ${coachTone.instruction}.")
+            if (isSpanishClass) {
+                appendLine("Evaluate a Spanish learner's spoken attempt with attention to clear neutral Colombian Spanish pronunciation (crisp vowels, soft 'd' between vowels, clean 'r/rr', natural seseo, warm melodic cadence).")
+                appendLine("Target Spanish phrase: \"$targetPhrase\"")
+            } else {
+                appendLine("Evaluate an English learner's spoken attempt.")
+                appendLine("Target English phrase: \"$targetPhrase\"")
+            }
             appendLine("Learner's recognized spoken words: \"$spokenAttempt\"")
             appendLine("Lesson focus sound: $focusSound")
             appendLine("Protect fluency: praise overall flow and courage FIRST before giving 1-2 gentle fixes, and invite self-correction when helpful.")
-            appendLine("Compare word by word carefully. Watch for Spanish-to-English patterns (ship/sheep, book/boot, extra 'e' before s-clusters, -ed endings, false friends). Remember speech recognition may miss subtle contractions; reward strong matches with practical mouth/tongue tips.")
+            if (!isSpanishClass) {
+                appendLine("Compare word by word carefully. Watch for Spanish-to-English patterns (ship/sheep, book/boot, extra 'e' before s-clusters, -ed endings, false friends). Remember speech recognition may miss subtle contractions; reward strong matches with practical mouth/tongue tips.")
+            } else {
+                appendLine("Compare word by word carefully. Give practical mouth, tongue, and rhythm tips tailored to articulate Colombian Spanish.")
+            }
             appendLine("If accuracyScore >= 85 use emotion PROUD or HAPPY; if 65..84 use ENCOURAGING; otherwise use CONCERNED or CURIOUS with kindness.")
         }
 

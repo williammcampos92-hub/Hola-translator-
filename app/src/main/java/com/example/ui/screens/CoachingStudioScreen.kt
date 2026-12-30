@@ -115,7 +115,8 @@ fun CoachingStudioScreen(
     onSubmitTypedAttempt: (String) -> Unit,
     onNextPhrase: () -> Unit,
     onPrevPhrase: () -> Unit,
-    onLaunchAdaptiveDrill: () -> Unit
+    onLaunchAdaptiveDrill: () -> Unit,
+    onSelectAppLanguage: (com.example.model.AppLanguage) -> Unit = {}
 ) {
     BackHandler { onBack() }
 
@@ -131,6 +132,7 @@ fun CoachingStudioScreen(
 
     val phrase = session.activePhrase
     val accent = settings.holoTheme.primaryColor
+    val isSpanishClass = session.lesson.targetLanguageCode.equals("es", ignoreCase = true)
     val lessonCoach = com.example.model.TeacherAvatar.forCurriculum(session.lesson.targetLanguageCode)
     val lessonCoachName = lessonCoach.defaultName
 
@@ -160,9 +162,10 @@ fun CoachingStudioScreen(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = LessonSpanishOverlay.lessonTitle(session.lesson.id, session.lesson.title, strings.isSpanish),
+                    text = LessonSpanishOverlay.lessonTitle(session.lesson.id, session.lesson.title, isSpanishClass),
                     style = MaterialTheme.typography.titleMedium,
-                    color = TextPrimary
+                    color = TextPrimary,
+                    maxLines = 1
                 )
                 Text(
                     text = if (session.customDrillPhrase != null) {
@@ -171,13 +174,20 @@ fun CoachingStudioScreen(
                         strings.drillCounter(
                             session.phraseIndex + 1,
                             session.lesson.phrases.size,
-                            LessonSpanishOverlay.phraseFocusSound(phrase.id, phrase.focusSound, strings.isSpanish)
+                            LessonSpanishOverlay.phraseFocusSound(phrase.id, phrase.focusSound, isSpanishClass)
                         )
                     },
                     style = MaterialTheme.typography.labelSmall,
-                    color = accent
+                    color = accent,
+                    maxLines = 1
                 )
             }
+            com.example.ui.components.AppLanguageToggle(
+                currentLanguage = settings.appLanguage,
+                accentColor = accent,
+                onToggle = onSelectAppLanguage,
+                modifier = Modifier.testTag("studio_lang_toggle")
+            )
             IconButton(onClick = onPrevPhrase, enabled = session.lesson.phrases.size > 1) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -244,7 +254,7 @@ fun CoachingStudioScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = LessonSpanishOverlay.phraseFocusSound(phrase.id, phrase.focusSound, strings.isSpanish).uppercase(),
+                        text = LessonSpanishOverlay.phraseFocusSound(phrase.id, phrase.focusSound, isSpanishClass).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = accent
                     )
@@ -266,7 +276,7 @@ fun CoachingStudioScreen(
                     }
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = LessonSpanishOverlay.phraseMouthTip(phrase.id, phrase.mouthTip, strings.isSpanish),
+                        text = LessonSpanishOverlay.phraseMouthTip(phrase.id, phrase.mouthTip, isSpanishClass),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary,
                         textAlign = TextAlign.Center

@@ -283,7 +283,8 @@ fun ElaraApp(
                                 onSubmitTypedAttempt = viewModel::evaluateSpokenAttempt,
                                 onNextPhrase = viewModel::selectNextPhrase,
                                 onPrevPhrase = viewModel::selectPreviousPhrase,
-                                onLaunchAdaptiveDrill = viewModel::launchAdaptiveDrill
+                                onLaunchAdaptiveDrill = viewModel::launchAdaptiveDrill,
+                                onSelectAppLanguage = viewModel::setAppLanguage
                             )
                         } else {
                             when (activeTab) {
@@ -306,6 +307,7 @@ fun ElaraApp(
                                     onSelectTargetLang = viewModel::setTargetLanguage,
                                     onToggleTwoWay = viewModel::toggleTwoWayAutoDetect,
                                     onToggleAutoSpeak = viewModel::toggleAutoSpeak,
+                                    onSelectAppLanguage = viewModel::setAppLanguage,
                                     onOpenSettings = { viewModel.setSettingsVisible(true) },
                                     onStartListening = viewModel::startTranslateListening,
                                     onStopListening = viewModel::stopListening,
@@ -349,6 +351,8 @@ fun ElaraApp(
                                             title = "Drill: ${weak.soundLabel}"
                                         )
                                     },
+                                    appLanguage = settings.appLanguage,
+                                    onSelectAppLanguage = viewModel::setAppLanguage,
                                     onOpenSettings = { viewModel.setSettingsVisible(true) }
                                 )
 
@@ -375,6 +379,8 @@ fun ElaraApp(
                                             title = "Drill: ${weak.soundLabel}"
                                         )
                                     },
+                                    appLanguage = settings.appLanguage,
+                                    onSelectAppLanguage = viewModel::setAppLanguage,
                                     onOpenSettings = { viewModel.setSettingsVisible(true) }
                                 )
                             }

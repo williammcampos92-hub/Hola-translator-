@@ -68,6 +68,8 @@ fun PhrasebookScreen(
     onPracticeTurn: (TranslationTurn) -> Unit,
     onDeleteItem: (TranslationTurn) -> Unit,
     onPracticeWeakSound: (WeakSoundSummary) -> Unit,
+    appLanguage: com.example.model.AppLanguage = com.example.model.AppLanguage.ES,
+    onSelectAppLanguage: (com.example.model.AppLanguage) -> Unit = {},
     onOpenSettings: () -> Unit
 ) {
     val strings = LocalElaraStrings.current
@@ -100,12 +102,23 @@ fun PhrasebookScreen(
                     color = accentColor
                 )
             }
-            IconButton(onClick = onOpenSettings) {
-                Icon(
-                    imageVector = Icons.Filled.Settings,
-                    contentDescription = "Settings",
-                    tint = TextSecondary
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                com.example.ui.components.AppLanguageToggle(
+                    currentLanguage = appLanguage,
+                    accentColor = accentColor,
+                    onToggle = onSelectAppLanguage,
+                    modifier = Modifier.testTag("library_lang_toggle")
                 )
+                IconButton(onClick = onOpenSettings) {
+                    Icon(
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = "Settings",
+                        tint = TextSecondary
+                    )
+                }
             }
         }
 

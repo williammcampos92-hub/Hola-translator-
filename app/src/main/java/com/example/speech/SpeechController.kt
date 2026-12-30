@@ -197,6 +197,7 @@ class SpeechController(
         rate: Float = 1.0f,
         pitch: Float = 1.03f,
         preferMaleVoice: Boolean = false,
+        preferColombianSpanish: Boolean = true,
         onDone: (() -> Unit)? = null
     ) {
         if (!ttsReady || text.isBlank()) {
@@ -204,10 +205,14 @@ class SpeechController(
             return
         }
         val engine = tts ?: return
+        val isSpanishRequest = languageCode != null &&
+            (languageCode.contains("Spanish", true) ||
+                languageCode.equals("es", ignoreCase = true) ||
+                languageCode.startsWith("es-", ignoreCase = true))
         val locale = when {
             languageCode == null || languageCode.equals("en", ignoreCase = true) ||
                 languageCode.equals("English", ignoreCase = true) -> accent.locale
-            languageCode.contains("Spanish", true) || languageCode == "es" -> Locale("es", "ES")
+            isSpanishRequest -> if (preferColombianSpanish) Locale("es", "CO") else Locale("es", "US")
             languageCode.contains("Portuguese", true) || languageCode == "pt" -> Locale("pt", "BR")
             languageCode.contains("French", true) || languageCode == "fr" -> Locale.FRANCE
             languageCode.contains("German", true) || languageCode == "de" -> Locale.GERMANY
@@ -220,30 +225,70 @@ class SpeechController(
             else -> accent.locale
         }
 
-        val availability = engine.setLanguage(locale)
-        val activeLocale = if (availability == TextToSpeech.LANG_MISSING_DATA || availability == TextToSpeech.LANG_NOT_SUPPORTED) {
-            engine.setLanguage(accent.locale)
-            accent.locale
+        val activeLocale = if (isSpanishRequest && preferColombianSpanish) {
+            val candidates = listOf(
+                Locale("es", "CO"),
+                Locale("es", "US"),
+                Locale("es", "MX"),
+                Locale("es", "419"),
+                Locale("es", "ES")
+            )
+            candidates.firstOrNull { candidate ->
+                val res = engine.setLanguage(candidate)
+                res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
+            } ?: run {
+                engine.setLanguage(accent.locale)
+                accent.locale
+            }
         } else {
-            locale
-        }
-        try {
-            val voices = engine.voices?.filter {
-                it.locale.language.equals(activeLocale.language, ignoreCase = true) &&
-                    !it.isNetworkConnectionRequired
-            }.orEmpty()
-            val matchedVoice = if (preferMaleVoice) {
-                voices.firstOrNull { v ->
-                    val n = v.name.lowercase(Locale.ROOT)
-                    n.contains("male") && !n.contains("female") ||
-                        Regex("(iom|tpd|sfb|rjs|enb|esd|m\\d|male)").containsMatchIn(n)
-                }
+            val availability = engine.setLanguage(locale)
+            if (availability == TextToSpeech.LANG_MISSING_DATA || availability == TextToSpeech.LANG_NOT_SUPPORTED) {
+                engine.setLanguage(accent.locale)
+                accent.locale
             } else {
-                voices.firstOrNull { v ->
-                    val n = v.name.lowercase(Locale.ROOT)
-                    n.contains("female") ||
-                        Regex("(iol|tpc|sfg|ena|esc|f\\d|female)").containsMatchIn(n)
+                locale
+            }
+        }
+
+        try {
+            val languageVoices = engine.voices?.filter {
+                it.locale.language.equals(activeLocale.language, ignoreCase = true)
+            }.orEmpty()
+            val offlinePreferred = languageVoices.filter { !it.isNetworkConnectionRequired }.ifEmpty { languageVoices }
+            val regionPriority = if (isSpanishRequest && preferColombianSpanish) {
+                listOf("CO", "US", "MX", "AR", "ES")
+            } else {
+                listOf(activeLocale.country)
+            }
+
+            fun pickGenderMatch(pool: List<android.speech.tts.Voice>): android.speech.tts.Voice? {
+                if (pool.isEmpty()) return null
+                return if (preferMaleVoice) {
+                    pool.firstOrNull { v ->
+                        val n = v.name.lowercase(Locale.ROOT)
+                        n.contains("male") && !n.contains("female") ||
+                            Regex("(iom|tpd|sfb|rjs|enb|esd|m\\d|male)").containsMatchIn(n)
+                    }
+                } else {
+                    pool.firstOrNull { v ->
+                        val n = v.name.lowercase(Locale.ROOT)
+                        n.contains("female") ||
+                            Regex("(iol|tpc|sfg|ena|esc|f\\d|female)").containsMatchIn(n)
+                    }
                 }
+            }
+
+            var matchedVoice: android.speech.tts.Voice? = null
+            for (country in regionPriority) {
+                if (country.isBlank()) continue
+                val countryPool = offlinePreferred.filter { it.locale.country.equals(country, ignoreCase = true) }
+                if (countryPool.isNotEmpty()) {
+                    matchedVoice = pickGenderMatch(countryPool) ?: countryPool.firstOrNull()
+                    if (matchedVoice != null) break
+                }
+            }
+            if (matchedVoice == null) {
+                matchedVoice = pickGenderMatch(offlinePreferred)
             }
             if (matchedVoice != null) {
                 engine.voice = matchedVoice

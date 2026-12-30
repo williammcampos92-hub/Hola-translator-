@@ -320,16 +320,23 @@ fun SettingsSheet(
             ) {
                 HoloThemePreset.entries.forEach { preset ->
                     val selected = settings.holoTheme == preset
-                    val swatchBrush = if (preset == HoloThemePreset.VICE_SUNSET) {
-                        Brush.linearGradient(
+                    val swatchBrush = when (preset) {
+                        HoloThemePreset.COLOMBIA_TRICOLOR -> Brush.verticalGradient(
+                            0.0f to preset.primaryColor.copy(alpha = if (selected) 1f else 0.85f),
+                            0.49f to preset.primaryColor.copy(alpha = if (selected) 1f else 0.85f),
+                            0.50f to preset.secondaryColor.copy(alpha = if (selected) 1f else 0.85f),
+                            0.74f to preset.secondaryColor.copy(alpha = if (selected) 1f else 0.85f),
+                            0.75f to preset.accentGlowColor.copy(alpha = if (selected) 1f else 0.85f),
+                            1.0f to preset.accentGlowColor.copy(alpha = if (selected) 1f else 0.85f)
+                        )
+                        HoloThemePreset.VICE_SUNSET -> Brush.linearGradient(
                             colors = listOf(
                                 preset.primaryColor.copy(alpha = if (selected) 1f else 0.72f),
                                 preset.secondaryColor.copy(alpha = if (selected) 1f else 0.72f),
                                 preset.accentGlowColor.copy(alpha = if (selected) 1f else 0.72f)
                             )
                         )
-                    } else {
-                        Brush.linearGradient(
+                        else -> Brush.linearGradient(
                             colors = listOf(
                                 preset.primaryColor.copy(alpha = if (selected) 1f else 0.48f),
                                 preset.secondaryColor.copy(alpha = if (selected) 1f else 0.48f)

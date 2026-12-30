@@ -469,13 +469,17 @@ class ElaraViewModel(
         } else {
             current.teacherAvatar
         }
+        val isSpanishVoice = voiceAvatar == TeacherAvatar.LUCIA ||
+            languageCode?.equals("es", ignoreCase = true) == true ||
+            languageCode?.contains("Spanish", ignoreCase = true) == true
         speechController.speak(
             text = text,
             languageCode = languageCode,
             accent = current.voiceAccent,
             rate = speed.rate,
             pitch = voiceAvatar.defaultPitch,
-            preferMaleVoice = voiceAvatar.isMale
+            preferMaleVoice = voiceAvatar.isMale,
+            preferColombianSpanish = isSpanishVoice
         )
     }
 
@@ -853,13 +857,19 @@ class ElaraViewModel(
             try {
                 val current = settings.value
                 val phrase = session.activePhrase
+                val classLanguage = if (session.lesson.targetLanguageCode.equals("es", ignoreCase = true)) {
+                    AppLanguage.ES
+                } else {
+                    AppLanguage.EN
+                }
+                val classCoachName = TeacherAvatar.forCurriculum(session.lesson.targetLanguageCode).defaultName
                 val evaluation = aiRepository.evaluatePronunciation(
                     targetPhrase = phrase.text,
                     spokenAttempt = cleanAttempt,
                     focusSound = phrase.focusSound,
-                    aiName = current.customAiName,
+                    aiName = classCoachName,
                     coachTone = current.coachTone,
-                    appLanguage = current.appLanguage
+                    appLanguage = classLanguage
                 )
 
                 _coachingSession.update {
@@ -896,8 +906,8 @@ class ElaraViewModel(
                     }
                 }
 
-                // Speak warm feedback aloud in the active app language so Elara's voice matches naturally
-                speakText(evaluation.coachFeedback, current.appLanguage.code, SpeechSpeed.NORMAL)
+                // Speak warm feedback aloud in the class's language so the coach's instructions always match the lesson
+                speakText(evaluation.coachFeedback, classLanguage.code, SpeechSpeed.NORMAL)
             } catch (e: TimeoutCancellationException) {
                 Log.e(TAG, "Pronunciation check timed out", e)
                 _coachingSession.update { it?.copy(isEvaluating = false) }

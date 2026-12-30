@@ -33,6 +33,11 @@ import coil.compose.AsyncImage
 import com.example.R
 import com.example.model.AvatarEmotion
 import com.example.model.HoloThemePreset
+import com.example.ui.theme.ColombiaBlue
+import com.example.ui.theme.ColombiaDeepBlue
+import com.example.ui.theme.ColombiaFlagBlue
+import com.example.ui.theme.ColombiaGold
+import com.example.ui.theme.ColombiaRed
 import com.example.ui.theme.GlassBorderSubtle
 import com.example.ui.theme.GlassSurface
 import com.example.ui.theme.ViceAqua
@@ -60,11 +65,18 @@ fun HoloChamberBackground(
         null
     }
     val isVice = themePreset == HoloThemePreset.VICE_SUNSET
+    val isColombia = themePreset == HoloThemePreset.COLOMBIA_TRICOLOR
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(if (isVice) ViceDeepViolet else VoidBlack)
+            .background(
+                when {
+                    isVice -> ViceDeepViolet
+                    isColombia -> ColombiaDeepBlue
+                    else -> VoidBlack
+                }
+            )
     ) {
         AsyncImage(
             model = R.drawable.img_holo_stage_bg,
@@ -72,7 +84,7 @@ fun HoloChamberBackground(
             placeholder = previewPainter,
             error = previewPainter,
             contentScale = ContentScale.Crop,
-            alpha = if (isVice) 0.24f else 0.42f,
+            alpha = if (isVice || isColombia) 0.24f else 0.42f,
             modifier = Modifier.fillMaxSize()
         )
         if (isVice) {
@@ -102,6 +114,36 @@ fun HoloChamberBackground(
                                 Color.Transparent
                             ),
                             radius = 900f
+                        )
+                    )
+            )
+        } else if (isColombia) {
+            // Colombian Tricolor night ambiance: sunlit gold top glow -> Andean cobalt mid -> subtle crimson bottom ribbon
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to ColombiaDeepBlue.copy(alpha = 0.88f),
+                            0.26f to ColombiaGold.copy(alpha = 0.20f),
+                            0.52f to ColombiaFlagBlue.copy(alpha = 0.72f),
+                            0.74f to ColombiaBlue.copy(alpha = 0.22f),
+                            0.88f to ColombiaRed.copy(alpha = 0.18f),
+                            1.0f to ColombiaDeepBlue.copy(alpha = 0.95f)
+                        )
+                    )
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                ColombiaGold.copy(alpha = 0.18f),
+                                ColombiaBlue.copy(alpha = 0.10f),
+                                Color.Transparent
+                            ),
+                            radius = 920f
                         )
                     )
             )
@@ -178,3 +220,50 @@ fun EmotionPill(
         }
     }
 }
+
+@Composable
+fun AppLanguageToggle(
+    currentLanguage: com.example.model.AppLanguage,
+    accentColor: Color,
+    onToggle: (com.example.model.AppLanguage) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isEs = currentLanguage == com.example.model.AppLanguage.ES
+    Surface(
+        onClick = {
+            val next = if (isEs) com.example.model.AppLanguage.EN else com.example.model.AppLanguage.ES
+            onToggle(next)
+        },
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = GlassSurface,
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.48f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            listOf(
+                com.example.model.AppLanguage.ES to "ES",
+                com.example.model.AppLanguage.EN to "EN"
+            ).forEach { (lang, code) ->
+                val selected = currentLanguage == lang
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (selected) accentColor else Color.Transparent)
+                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = code,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (selected) VoidBlack else com.example.ui.theme.TextSecondary
+                    )
+                }
+            }
+        }
+    }
+}
+

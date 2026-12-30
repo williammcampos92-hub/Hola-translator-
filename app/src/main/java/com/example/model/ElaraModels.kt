@@ -1,6 +1,9 @@
 package com.example.model
 
 import androidx.compose.ui.graphics.Color
+import com.example.ui.theme.ColombiaBlue
+import com.example.ui.theme.ColombiaGold
+import com.example.ui.theme.ColombiaRed
 import com.example.ui.theme.EmotionCuriousIce
 import com.example.ui.theme.EmotionGentleCoral
 import com.example.ui.theme.EmotionHappyGold
@@ -302,7 +305,8 @@ enum class HoloThemePreset(
     AURORA("Aurora", EmotionProudEmerald, Color(0xFF00D4B4), HoloCyan),
     VIOLET("Violet", EmotionThinkingViolet, Color(0xFF5D7CFF), Color(0xFFC38FFF)),
     GOLD("Solar", EmotionHappyGold, EmotionGentleCoral, Color(0xFFFFF0A8)),
-    VICE_SUNSET("Vice Sunset", ViceMagenta, ViceCoral, ViceAqua);
+    VICE_SUNSET("Vice Sunset", ViceMagenta, ViceCoral, ViceAqua),
+    COLOMBIA_TRICOLOR("Colombia", ColombiaGold, ColombiaBlue, ColombiaRed);
 
     fun localizedLabel(isSpanish: Boolean): String = if (isSpanish) when (this) {
         CYAN -> "Cian"
@@ -310,6 +314,7 @@ enum class HoloThemePreset(
         VIOLET -> "Violeta"
         GOLD -> "Solar"
         VICE_SUNSET -> "Vice"
+        COLOMBIA_TRICOLOR -> "Colombia"
     } else label
 }
 
