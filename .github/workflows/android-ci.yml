@@ -38,14 +38,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Ensure Android SDK Platform 37 is available
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-37" || echo "android-37 not yet published in this channel; falling back to preinstalled SDK/auto-download."
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" || echo "android-37 not yet published in this channel; falling back to preinstalled SDK/auto-download."
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -154,14 +150,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Ensure Android SDK Platform 37 is available
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-37" || echo "android-37 not yet published in this channel; falling back to preinstalled SDK/auto-download."
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" || echo "android-37 not yet published in this channel; falling back to preinstalled SDK/auto-download."
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
