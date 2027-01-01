@@ -1,15 +1,13 @@
-
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?><!--
+   Sample backup rules file; uncomment and customize as necessary.
+   See https://developer.android.com/guide/topics/data/autobackup
+   for details.
+   Note: This file is ignored for devices older than API 31
+   See https://developer.android.com/about/versions/12/backup-restore
+-->
 <full-backup-content>
-    <!-- Exclude Firebase Auth, App Check debug/token stores, and device-local caches from Auto Backup. -->
-    <exclude domain="sharedpref" path="com.google.firebase.auth.api.Store." />
-    <exclude domain="sharedpref" path="com.google.firebase.appcheck.debug.store." />
-    <exclude domain="sharedpref" path="com.google.firebase.appcheck.store." />
-    <exclude domain="sharedpref" path="com.google.android.gms.appid.xml" />
-    <exclude domain="sharedpref" path="com.google.android.gms.measurement.prefs.xml" />
-    <!-- Exclude DataStore preferences file (user preferences sync/reload cleanly on sign-in). -->
-    <exclude domain="file" path="datastore/elara_prefs.preferences_pb" />
-    <!-- Exclude local Room/Firestore/ML Kit databases and caches. -->
-    <exclude domain="database" path="." />
-    <exclude domain="no_backup" path="." />
+    <!--
+   <include domain="sharedpref" path="."/>
+   <exclude domain="sharedpref" path="device.xml"/>
+-->
 </full-backup-content>

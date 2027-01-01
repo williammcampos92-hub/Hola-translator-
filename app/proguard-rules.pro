@@ -1,46 +1,21 @@
-# Starter ProGuard/R8 rules for Elara (verify in Android Studio/CI before enabling isMinifyEnabled = true).
+# Add project specific ProGuard rules here.
+# You can control the set of applied configuration files using the
+# proguardFiles setting in build.gradle.
+#
+# For more details, see
+#   http://developer.android.com/guide/developing/tools/proguard.html
 
-# Preserve line numbers for readable crash reports while stripping source filenames.
--keepattributes SourceFile,LineNumberTable
--renamesourcefileattribute SourceFile
+# If your project uses WebView with JS, uncomment the following
+# and specify the fully qualified class name to the JavaScript interface
+# class:
+#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
+#   public *;
+#}
 
-# Preserve annotations, generics, and inner classes required by Firestore/Firebase reflection.
--keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+# Uncomment this to preserve the line number information for
+# debugging stack traces.
+#-keepattributes SourceFile,LineNumberTable
 
-# Keep BuildConfig and @Keep-annotated classes/members (including Firestore DTOs).
--keep class androidx.annotation.Keep
--keep @androidx.annotation.Keep class * { *; }
--keepclassmembers class * {
-    @androidx.annotation.Keep *;
-}
-
-# Keep Firestore data models used for reflection-based deserialization.
--keep class com.example.data.FirestoreTranslation { *; }
--keep class com.example.data.FirestoreLessonProgress { *; }
--keep class com.example.data.FirestoreWeakSound { *; }
--keep class com.example.model.** { *; }
-
-# Firebase Auth, App Check, Firestore & AI Logic
--keepclassmembers class * {
-    @com.google.firebase.firestore.DocumentId *;
-    @com.google.firebase.firestore.ServerTimestamp *;
-    @com.google.firebase.firestore.PropertyName *;
-}
--dontwarn com.google.firebase.**
-
-# AndroidX Credentials & Google Sign-In
--keep class androidx.credentials.** { *; }
--keep class com.google.android.libraries.identity.googleid.** { *; }
--dontwarn androidx.credentials.**
-
-# Google ML Kit (on-device translate & language ID)
--keep class com.google.mlkit.** { *; }
--keep class com.google.android.gms.internal.mlkit_** { *; }
--dontwarn com.google.mlkit.**
-
-# Kotlin Coroutines
--dontwarn kotlinx.coroutines.**
-
-# Room (still active via LessonProgressEntity; remove if Room is later decoupled)
--keep class * extends androidx.room.RoomDatabase
--keep @androidx.room.Entity class * { *; }
+# If you keep the line number information, uncomment this to
+# hide the original source file name.
+#-renamesourcefileattribute SourceFile
