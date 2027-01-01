@@ -14,7 +14,19 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Secrets & environment files
 .env
+.env.*
+!.env.example
+google-services.json
+app/google-services.json
+
+# Signing keys & keystores
+*.jks
+*.keystore
+my-upload-key.jks
 debug.keystore
+
 .android-preview/
 *-debug.log
