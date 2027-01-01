@@ -11,6 +11,26 @@ enum class AvatarStyle(val labelEn: String, val labelEs: String) {
     fun localizedLabel(isSpanish: Boolean): String = if (isSpanish) labelEs else labelEn
 }
 
+enum class GenderPresentation(val labelEn: String, val labelEs: String) {
+    ANDROGYNOUS("Androgynous", "Andrógino"),
+    FEMININE("Feminine", "Femenino"),
+    MASCULINE("Masculine", "Masculino");
+
+    fun localizedLabel(isSpanish: Boolean): String = if (isSpanish) labelEs else labelEn
+
+    companion object {
+        fun fromLegacyIsMale(isMale: Boolean): GenderPresentation =
+            if (isMale) MASCULINE else FEMININE
+
+        fun fromSerialized(raw: String?, fallbackIsMale: Boolean? = null): GenderPresentation {
+            val normalized = raw?.trim()?.uppercase()
+            return entries.firstOrNull { it.name == normalized }
+                ?: fallbackIsMale?.let(::fromLegacyIsMale)
+                ?: ANDROGYNOUS
+        }
+    }
+}
+
 data class FaceLandmarks(
     val leftEyeX: Float,
     val leftEyeY: Float,
@@ -32,8 +52,9 @@ enum class TeacherAvatar(
     val defaultName: String,
     val roleEn: String,
     val roleEs: String,
-    val isMale: Boolean,
+    val genderPresentation: GenderPresentation,
     val defaultPitch: Float,
+    val defaultSpeechRate: Float = 1.0f,
     @DrawableRes val realDrawableRes: Int,
     @DrawableRes val holoDrawableRes: Int,
     val realLandmarks: FaceLandmarks,
@@ -43,8 +64,9 @@ enum class TeacherAvatar(
         defaultName = "Lucía",
         roleEn = "Colombian Coach",
         roleEs = "Tutora Colombiana",
-        isMale = false,
+        genderPresentation = GenderPresentation.FEMININE,
         defaultPitch = 1.00f,
+        defaultSpeechRate = 0.98f,
         realDrawableRes = R.drawable.img_real_colombia,
         holoDrawableRes = R.drawable.img_avatar_colombia,
         realLandmarks = FaceLandmarks(
@@ -82,8 +104,9 @@ enum class TeacherAvatar(
         defaultName = "Jason",
         roleEn = "English Coach",
         roleEs = "Tutor de Inglés",
-        isMale = true,
+        genderPresentation = GenderPresentation.MASCULINE,
         defaultPitch = 0.87f,
+        defaultSpeechRate = 1.00f,
         realDrawableRes = R.drawable.img_real_mateo,
         holoDrawableRes = R.drawable.img_avatar_mateo,
         realLandmarks = FaceLandmarks(
@@ -119,10 +142,11 @@ enum class TeacherAvatar(
     ),
     ELARA(
         defaultName = "Elara",
-        roleEn = "Warm Guide",
-        roleEs = "Guía Cálida",
-        isMale = false,
-        defaultPitch = 1.03f,
+        roleEn = "Primary Guide",
+        roleEs = "Guía Principal",
+        genderPresentation = GenderPresentation.ANDROGYNOUS,
+        defaultPitch = 0.96f,
+        defaultSpeechRate = 1.00f,
         realDrawableRes = R.drawable.img_real_elara,
         holoDrawableRes = R.drawable.img_elara_portrait,
         realLandmarks = FaceLandmarks(
@@ -160,8 +184,9 @@ enum class TeacherAvatar(
         defaultName = "Kai",
         roleEn = "Modern Coach",
         roleEs = "Coach Moderno",
-        isMale = true,
+        genderPresentation = GenderPresentation.MASCULINE,
         defaultPitch = 0.93f,
+        defaultSpeechRate = 1.00f,
         realDrawableRes = R.drawable.img_real_kai,
         holoDrawableRes = R.drawable.img_avatar_kai,
         realLandmarks = FaceLandmarks(
@@ -196,6 +221,13 @@ enum class TeacherAvatar(
         )
     );
 
+    @Deprecated(
+        message = "Use genderPresentation instead of binary isMale metadata.",
+        replaceWith = ReplaceWith("genderPresentation == GenderPresentation.MASCULINE")
+    )
+    val isMale: Boolean
+        get() = genderPresentation == GenderPresentation.MASCULINE
+
     @DrawableRes
     fun drawableFor(style: AvatarStyle): Int = when (style) {
         AvatarStyle.REALISTIC -> realDrawableRes
@@ -210,6 +242,7 @@ enum class TeacherAvatar(
     fun localizedRole(isSpanish: Boolean): String = if (isSpanish) roleEs else roleEn
 
     companion object {
+        val defaultPersona: TeacherAvatar = ELARA
         val defaultNames: Set<String> = entries.map { it.defaultName.lowercase() }.toSet()
 
         fun forCurriculum(languageCode: String): TeacherAvatar =

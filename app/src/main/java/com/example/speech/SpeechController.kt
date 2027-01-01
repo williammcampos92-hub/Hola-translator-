@@ -9,6 +9,7 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
+import com.example.model.GenderPresentation
 import com.example.model.VoiceAccent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -195,11 +196,14 @@ class SpeechController(
         languageCode: String? = null,
         accent: VoiceAccent = VoiceAccent.US,
         rate: Float = 1.0f,
-        pitch: Float = 1.03f,
-        preferMaleVoice: Boolean = false,
+        pitch: Float = 0.96f,
+        genderPresentation: GenderPresentation = GenderPresentation.ANDROGYNOUS,
+        preferMaleVoice: Boolean? = null,
         preferColombianSpanish: Boolean = true,
         onDone: (() -> Unit)? = null
     ) {
+        val effectivePresentation = preferMaleVoice?.let(GenderPresentation::fromLegacyIsMale)
+            ?: genderPresentation
         if (!ttsReady || text.isBlank()) {
             onDone?.invoke()
             return
@@ -261,20 +265,12 @@ class SpeechController(
                 listOf(activeLocale.country)
             }
 
-            fun pickGenderMatch(pool: List<android.speech.tts.Voice>): android.speech.tts.Voice? {
+            fun pickPresentationMatch(pool: List<android.speech.tts.Voice>): android.speech.tts.Voice? {
                 if (pool.isEmpty()) return null
-                return if (preferMaleVoice) {
-                    pool.firstOrNull { v ->
-                        val n = v.name.lowercase(Locale.ROOT)
-                        n.contains("male") && !n.contains("female") ||
-                            Regex("(iom|tpd|sfb|rjs|enb|esd|m\\d|male)").containsMatchIn(n)
-                    }
-                } else {
-                    pool.firstOrNull { v ->
-                        val n = v.name.lowercase(Locale.ROOT)
-                        n.contains("female") ||
-                            Regex("(iol|tpc|sfg|ena|esc|f\\d|female)").containsMatchIn(n)
-                    }
+                return pool.maxByOrNull { v ->
+                    rankVoiceNameForPresentation(v.name, effectivePresentation)
+                }?.takeIf { v ->
+                    rankVoiceNameForPresentation(v.name, effectivePresentation) > 0
                 }
             }
 
@@ -283,12 +279,12 @@ class SpeechController(
                 if (country.isBlank()) continue
                 val countryPool = offlinePreferred.filter { it.locale.country.equals(country, ignoreCase = true) }
                 if (countryPool.isNotEmpty()) {
-                    matchedVoice = pickGenderMatch(countryPool) ?: countryPool.firstOrNull()
+                    matchedVoice = pickPresentationMatch(countryPool) ?: countryPool.firstOrNull()
                     if (matchedVoice != null) break
                 }
             }
             if (matchedVoice == null) {
-                matchedVoice = pickGenderMatch(offlinePreferred)
+                matchedVoice = pickPresentationMatch(offlinePreferred)
             }
             if (matchedVoice != null) {
                 engine.voice = matchedVoice
@@ -320,5 +316,39 @@ class SpeechController(
         } catch (_: Exception) {
         }
         tts = null
+    }
+}
+
+internal fun rankVoiceNameForPresentation(
+    voiceName: String,
+    presentation: GenderPresentation
+): Int {
+    val n = voiceName.lowercase(Locale.ROOT)
+    val looksMale = (n.contains("male") && !n.contains("female")) ||
+        Regex("(iom|tpd|sfb|rjs|enb|esd|m\\d)").containsMatchIn(n)
+    val looksFemale = n.contains("female") ||
+        Regex("(iol|tpc|sfg|ena|esc|f\\d)").containsMatchIn(n)
+    val looksNatural = n.contains("neutral") || n.contains("natural") ||
+        n.contains("neural") || n.contains("wavenet") || n.contains("local")
+    return when (presentation) {
+        GenderPresentation.ANDROGYNOUS -> when {
+            n.contains("neutral") || n.contains("androgynous") -> 100
+            !looksMale && !looksFemale && looksNatural -> 90
+            !looksMale && !looksFemale -> 80
+            looksNatural -> 50
+            else -> 10
+        }
+        GenderPresentation.MASCULINE -> when {
+            looksMale && looksNatural -> 100
+            looksMale -> 90
+            !looksFemale -> 40
+            else -> 0
+        }
+        GenderPresentation.FEMININE -> when {
+            looksFemale && looksNatural -> 100
+            looksFemale -> 90
+            !looksMale -> 40
+            else -> 0
+        }
     }
 }

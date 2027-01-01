@@ -481,9 +481,9 @@ class ElaraViewModel(
             text = text,
             languageCode = languageCode,
             accent = current.voiceAccent,
-            rate = speed.rate,
+            rate = speed.rate * voiceAvatar.defaultSpeechRate,
             pitch = voiceAvatar.defaultPitch,
-            preferMaleVoice = voiceAvatar.isMale,
+            genderPresentation = voiceAvatar.genderPresentation,
             preferColombianSpanish = isSpanishVoice
         )
     }

@@ -52,7 +52,8 @@ import com.example.model.AvatarEmotion
 import com.example.ui.auth.signInWithGoogle
 import com.example.ui.components.GlassCard
 import com.example.ui.components.HoloChamberBackground
-import com.example.ui.components.HolographicAvatar
+import com.example.ui.avatar.AvatarState
+import com.example.ui.avatar.PluggableAvatarStage
 import com.example.ui.i18n.stringsFor
 import com.example.ui.theme.EmotionGentleCoral
 import com.example.ui.theme.GlassBorderSubtle
@@ -117,13 +118,11 @@ fun AuthScreen(
                     }
                 }
 
-                HolographicAvatar(
-                    emotion = if (isLoading) AvatarEmotion.THINKING else AvatarEmotion.ENCOURAGING,
-                    isSpeaking = false,
-                    isListening = false,
-                    isThinking = isLoading,
-                    audioLevel = 0f,
-                    speakingPulse = 0,
+                PluggableAvatarStage(
+                    state = AvatarState(
+                        emotion = if (isLoading) AvatarEmotion.THINKING else AvatarEmotion.ENCOURAGING,
+                        isThinking = isLoading
+                    ),
                     avatarSize = 190.dp
                 )
 
